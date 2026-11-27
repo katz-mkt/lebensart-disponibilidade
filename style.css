@@ -247,3 +247,15 @@ a{color:inherit}
   .floor-hint{display:none}
   .spin{left:50%;top:24vh}
 }
+
+/* celular / telas estreitas: prédio livre no centro */
+@media (max-width:820px){
+  .keymap{display:none}
+  .callouts{display:none}
+  .intro{top:68px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .intro h1{font-size:34px;margin:0}
+  .btn-cream{padding:10px 12px;gap:12px;font-size:12px}
+  .bb-hint{display:none}
+  .stage{top:120px;bottom:64px}
+  .topnav .link{font-size:12px}
+}
