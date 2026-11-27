@@ -314,9 +314,14 @@ function placeCard(){
   let left, side;
   if (bb.right + gap + w <= innerWidth - pad){ left = bb.right + gap; side = 'r'; }
   else if (bb.left - gap - w >= pad){ left = bb.left - gap - w; side = 'l'; }
-  else { side = 'b'; left = Math.max(pad, (innerWidth - w) / 2); }
-  let top = side === 'b' ? innerHeight - h - 150 : cy - h / 2;
-  top = Math.max(84, Math.min(innerHeight - h - 90, top));
+  else { side = 'b'; left = Math.max(pad, Math.min(innerWidth - w - pad, (innerWidth - w) / 2)); }
+  let top;
+  if (side === 'b'){
+    // tela estreita: no céu acima do prédio; se não couber, abaixo dele; senão, no rodapé
+    if (bb.top - 12 - h >= 70) top = bb.top - 12 - h;
+    else if (bb.bottom + 12 + h <= innerHeight - 8) top = bb.bottom + 12;
+    else top = innerHeight - h - 8;
+  } else top = Math.max(84, Math.min(innerHeight - h - 90, cy - h / 2));
   card.style.transform = 'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px)';
   if (side === 'b'){ cline.hidden = true; return; }
   const y = Math.max(top + 14, Math.min(top + h - 14, cy));
