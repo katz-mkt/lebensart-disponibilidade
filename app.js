@@ -309,22 +309,23 @@ function placeCard(){
   const all = facade.querySelector('.units');
   if (!g || !all) return;
   const ub = g.getBoundingClientRect(), bb = all.getBoundingClientRect();
-  const pad = 18, gap = 56;
-  // sem espaço dos lados: versão compacta do cartão
-  const narrow = bb.right + gap + 270 > innerWidth - pad && bb.left - gap - 270 < pad;
-  card.classList.toggle('is-compact', narrow);
-  const w = card.offsetWidth || 270, h = card.offsetHeight || 170;
-  const cy = ub.top + ub.height / 2;
-  let left, side;
-  if (bb.right + gap + w <= innerWidth - pad){ left = bb.right + gap; side = 'r'; }
-  else if (bb.left - gap - w >= pad){ left = bb.left - gap - w; side = 'l'; }
-  else { side = 'b'; left = Math.max(pad, Math.min(innerWidth - w - pad, (innerWidth - w) / 2)); }
+  const pad = 12, cy = ub.top + ub.height / 2;
+  // tenta: cartão inteiro afastado; depois cartão estreito colado ao lado; por último, faixa compacta acima/abaixo
+  const tries = [{ w: 270, gap: 56, cls: '' }, { w: 210, gap: 14, cls: 'is-slim' }];
+  let side = 'b', left = 0, pick = null;
+  for (const t of tries){
+    if (bb.right + t.gap + t.w <= innerWidth - pad){ side = 'r'; left = bb.right + t.gap; pick = t; break; }
+    if (bb.left - t.gap - t.w >= pad){ side = 'l'; left = bb.left - t.gap - t.w; pick = t; break; }
+  }
+  card.classList.toggle('is-slim', !!pick && pick.cls === 'is-slim');
+  card.classList.toggle('is-compact', side === 'b');
+  const w = card.offsetWidth, h = card.offsetHeight;
   let top;
   if (side === 'b'){
-    // tela estreita: no céu acima do prédio; se não couber, abaixo dele; senão, no rodapé
-    if (bb.top - 10 - h >= 64) top = bb.top - 10 - h;
+    left = Math.max(pad, (innerWidth - w) / 2);
+    if (bb.top - 8 - h >= 60) top = bb.top - 8 - h;
     else top = Math.max(bb.bottom + 6, innerHeight - h - 6);
-  } else top = Math.max(84, Math.min(innerHeight - h - 90, cy - h / 2));
+  } else top = Math.max(76, Math.min(innerHeight - h - 80, cy - h / 2));
   card.style.transform = 'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px)';
   if (side === 'b'){ cline.hidden = true; return; }
   const y = Math.max(top + 14, Math.min(top + h - 14, cy));

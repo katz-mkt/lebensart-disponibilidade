@@ -283,3 +283,10 @@ a{color:inherit}
 .ucard.is-compact .ucard-meta{grid-column:2;grid-row:2;font-size:12px}
 .ucard.is-compact .ucard-price,.ucard.is-compact .ucard-hint{display:none}
 .ucard.is-compact .ucard-go{grid-column:1 / span 2;margin-top:8px;padding:9px 12px}
+
+/* cartão estreito (cabe ao lado do prédio em janelas médias) */
+.ucard.is-slim{width:210px;padding:14px 14px 12px}
+.ucard.is-slim .ucard-num{font-size:36px;margin:8px 0 2px}
+.ucard.is-slim .ucard-meta{font-size:12px}
+.ucard.is-slim .ucard-hint{display:none}
+.ucard.is-slim .ucard-top{flex-direction:column;align-items:flex-start;gap:6px}
