@@ -11,7 +11,7 @@ Site estático (HTML + CSS + JS, sem build). Fachada interativa com as 87 unidad
 | `app.js` | lógica: fachada, filtros, gaveta, leitor 360 (WebGL), leitura da planilha |
 | `config.js` | **tudo que se ajusta**: ID da planilha, WhatsApp, tipologias, orientação de cada final, geometria das fachadas, marcadores das plantas |
 | `img/fachada-frente-wide.jpg` | tela 3440×1440 (frente, finais 01–04) |
-| `img/fachada-fundos-wide.jpg` | render FACHADA_03 com as laterais ampliadas no Higgsfield (Seedream) |
+| `img/fachada-fundos-wide.jpg` | render FACHADA_03 ampliada para 21:9; prédio no comprimento real, laterais geradas no Higgsfield |
 | `img/planta-*.jpg` | plantas do book do corretor (págs. 44–46) |
 | `pano/pano_N.webp` | panorâmicas 360 do 2º ao 16º andar (+ rooftop e aérea) |
 
@@ -42,5 +42,5 @@ Qualquer hospedagem estática serve (Railway, Netlify, Vercel, GitHub Pages): su
 - **Duplex 06/07**: numerados pelo andar da sala (ímpar): 306/307 … 1506/1507, com a suíte no andar de baixo (2º, 4º … 14º).
 - **2º pavimento**: o book lista as plantas tipo só a partir do 4º (pares) e 3º (ímpares), e cita uma unidade de "Área privativa 213 m²". Aqui o 2º usa as mesmas áreas do tipo. Ajuste na planilha e em `config.js` se for diferente.
 - **Coberturas (16º)**: divisão 1601/1602/1603 na fachada é aproximada.
-- **Fundos**: a parte direita do prédio (lado do final 05) foi completada pela IA; a fachada original vai até o final 06.
+- **Fundos**: a render original vai até o final 06; o trecho do 05 até a empena foi prolongado a partir da própria render, e céu/árvores das laterais vêm do Higgsfield (Seedream + inpaint Nano Banana).
 - **Orientação da vista 360**: calibrada pelo mapa de implantação do tour (norte ≈ 180°). Ajuste `face.yaw` em `config.js` se algum lado estiver girado.
