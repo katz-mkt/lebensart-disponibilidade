@@ -275,3 +275,11 @@ a{color:inherit}
 .floor-read h2{font-size:clamp(40px,5.2vw,72px)}
 .panel-title{font-size:38px}
 .facts b{font-size:21px}
+
+/* cartão compacto (telas sem espaço ao lado do prédio): uma faixa baixa, fora do prédio */
+.ucard.is-compact{width:min(360px,calc(100vw - 24px));padding:10px 14px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center}
+.ucard.is-compact .ucard-top{grid-column:2;grid-row:1;justify-content:flex-start;gap:8px}
+.ucard.is-compact .ucard-num{grid-column:1;grid-row:1 / span 2;font-size:34px;margin:0}
+.ucard.is-compact .ucard-meta{grid-column:2;grid-row:2;font-size:12px}
+.ucard.is-compact .ucard-price,.ucard.is-compact .ucard-hint{display:none}
+.ucard.is-compact .ucard-go{grid-column:1 / span 2;margin-top:8px;padding:9px 12px}

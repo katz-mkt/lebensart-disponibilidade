@@ -309,7 +309,11 @@ function placeCard(){
   const all = facade.querySelector('.units');
   if (!g || !all) return;
   const ub = g.getBoundingClientRect(), bb = all.getBoundingClientRect();
-  const w = card.offsetWidth || 270, h = card.offsetHeight || 170, pad = 18, gap = 56;
+  const pad = 18, gap = 56;
+  // sem espaço dos lados: versão compacta do cartão
+  const narrow = bb.right + gap + 270 > innerWidth - pad && bb.left - gap - 270 < pad;
+  card.classList.toggle('is-compact', narrow);
+  const w = card.offsetWidth || 270, h = card.offsetHeight || 170;
   const cy = ub.top + ub.height / 2;
   let left, side;
   if (bb.right + gap + w <= innerWidth - pad){ left = bb.right + gap; side = 'r'; }
@@ -318,9 +322,8 @@ function placeCard(){
   let top;
   if (side === 'b'){
     // tela estreita: no céu acima do prédio; se não couber, abaixo dele; senão, no rodapé
-    if (bb.top - 12 - h >= 70) top = bb.top - 12 - h;
-    else if (bb.bottom + 12 + h <= innerHeight - 8) top = bb.bottom + 12;
-    else top = innerHeight - h - 8;
+    if (bb.top - 10 - h >= 64) top = bb.top - 10 - h;
+    else top = Math.max(bb.bottom + 6, innerHeight - h - 6);
   } else top = Math.max(84, Math.min(innerHeight - h - 90, cy - h / 2));
   card.style.transform = 'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px)';
   if (side === 'b'){ cline.hidden = true; return; }

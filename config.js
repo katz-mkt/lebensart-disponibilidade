@@ -62,7 +62,7 @@ window.LB = {
                  { face: 'L', x: 1050, f: 9, text: 'Varandas em todos os ambientes', left: true }],
       img: 'img/fachada-frente.jpg', W: 3177, H: 3999,
       /* versão panorâmica (tela 3440×1440): x' = a·x + tx, y' = a·y + ty */
-      wide: { img: 'img/fachada-frente-wide.jpg?v=20261127f', W: 3440, H: 1440, xf: [0.346621, 1174.14, 148.94] },
+      wide: { img: 'img/fachada-frente-wide.jpg?v=20261127g', W: 3440, H: 1440, xf: [0.346621, 1174.14, 148.94] },
       box: [250, 120, 2700, 3620],           // recorte exibido (x, y, w, h)
       faces: { L: { a: [850, 2954, 122.2], b: [1588, 2925, 170] },
                R: { a: [1588, 2925, 170],  b: [1962, 2921, 126.5] } },
@@ -78,7 +78,7 @@ window.LB = {
       callouts: [{ face: 'R', x: 2740, f: 9, text: 'Duplex em dois níveis' }],
       img: 'img/fachada-fundos.jpg', W: 3200, H: 4000,
       /* versão panorâmica: render original + laterais ampliadas no Higgsfield (Seedream) */
-      wide: { img: 'img/fachada-fundos-wide.jpg?v=20261127f', W: 3383, H: 1440, xf: [0.36, 1051.54, -0.27] },
+      wide: { img: 'img/fachada-fundos-wide.jpg?v=20261127g', W: 3383, H: 1440, xf: [0.36, 1051.54, -0.27] },
       box: [1000, 250, 2200, 3650],
       faces: { L: { a: [1680, 3444, 140.5], b: [2292, 3399, 174.8] },
                R: { a: [2292, 3399, 174.8], b: [3200, 3420, 161.9] } },
