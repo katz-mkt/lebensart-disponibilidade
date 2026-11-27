@@ -12,6 +12,11 @@ window.LB = {
   sheetTab: 'Disponibilidade',
   refreshSeconds: 60,
 
+  /* Fonte Vinila hospedada pela Type Network (licença web da Katz 25, pedido #100546).
+     Cole aqui o endereço do CSS de embed do projeto na conta Type Network; sem ele, a Vinila
+     só aparece em computadores que têm a fonte instalada (os demais veem Helvetica/Arial). */
+  fontCss: '',
+
   /* contato (site oficial lebensart.com.br) */
   whatsapp: '5531984169929',
 
@@ -57,7 +62,7 @@ window.LB = {
                  { face: 'L', x: 1050, f: 9, text: 'Varandas em todos os ambientes', left: true }],
       img: 'img/fachada-frente.jpg', W: 3177, H: 3999,
       /* versão panorâmica (tela 3440×1440): x' = a·x + tx, y' = a·y + ty */
-      wide: { img: 'img/fachada-frente-wide.jpg?v=20261127c', W: 3440, H: 1440, xf: [0.346621, 1174.14, 148.94] },
+      wide: { img: 'img/fachada-frente-wide.jpg?v=20261127e', W: 3440, H: 1440, xf: [0.346621, 1174.14, 148.94] },
       box: [250, 120, 2700, 3620],           // recorte exibido (x, y, w, h)
       faces: { L: { a: [850, 2954, 122.2], b: [1588, 2925, 170] },
                R: { a: [1588, 2925, 170],  b: [1962, 2921, 126.5] } },
@@ -73,7 +78,7 @@ window.LB = {
       callouts: [{ face: 'R', x: 2740, f: 9, text: 'Duplex em dois níveis' }],
       img: 'img/fachada-fundos.jpg', W: 3200, H: 4000,
       /* versão panorâmica: render original + laterais ampliadas no Higgsfield (Seedream) */
-      wide: { img: 'img/fachada-fundos-wide.jpg?v=20261127c', W: 3383, H: 1440, xf: [0.36, 1051.54, -0.27] },
+      wide: { img: 'img/fachada-fundos-wide.jpg?v=20261127e', W: 3383, H: 1440, xf: [0.36, 1051.54, -0.27] },
       box: [1000, 250, 2200, 3650],
       faces: { L: { a: [1680, 3444, 140.5], b: [2292, 3399, 174.8] },
                R: { a: [2292, 3399, 174.8], b: [3200, 3420, 161.9] } },

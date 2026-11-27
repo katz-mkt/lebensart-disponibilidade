@@ -2,9 +2,9 @@
   --ink:#0D1115; --ink-2:#151B21; --ink-3:#1E262E;
   --paper:#EEF0F2; --haze:#8F9AA6; --line:rgba(238,240,242,.14);
   --cream:#EFE8DA; --cream-2:#E4DBC9; --cream-ink:#1B2026;
-  --disp:127,200,160; --res:232,184,92; --vend:217,119,107;
-  --sans:'Montserrat',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
-  --serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --disp:127,200,160; --res:232,184,92; --vend:217,119,107; --ind:150,156,163;
+  --sans:'Vinila','Helvetica Neue',Helvetica,Arial,sans-serif;
+  --serif:'Vinila','Helvetica Neue',Helvetica,Arial,sans-serif;
   --ease:cubic-bezier(.4,0,.2,1);
 }
 *{box-sizing:border-box}
@@ -34,7 +34,8 @@ a{color:inherit}
 /* unidades */
 .unit{cursor:pointer;outline:none}
 .unit polygon{fill:transparent;stroke:transparent;stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .18s ease,stroke .18s ease}
-.unit.st-disp{--c:var(--disp)} .unit.st-res{--c:var(--res)} .unit.st-vend{--c:var(--vend)}
+.unit.st-disp{--c:var(--disp)} .unit.st-res{--c:var(--res)} .unit.st-vend{--c:var(--vend)} .unit.st-ind{--c:var(--ind)}
+.unit.st-ind polygon{fill:rgba(18,20,24,.42)}
 .unit.st-vend polygon{fill:rgba(18,20,24,.42)}
 .unit.st-res polygon{fill:rgba(var(--res),.12)}
 .unit.is-match polygon{fill:rgba(var(--c),.28);stroke:rgba(var(--c),.75)}
@@ -133,7 +134,7 @@ a{color:inherit}
 .ucard.is-touch .ucard-hint{display:none}
 .badge{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;padding:4px 8px;border:1px solid currentColor;white-space:nowrap}
 .badge::before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin:0 6px 1px 0}
-.b-disp{color:rgb(var(--disp))} .b-res{color:rgb(var(--res))} .b-vend{color:rgb(var(--vend))}
+.b-disp{color:rgb(var(--disp))} .b-res{color:rgb(var(--res))} .b-vend{color:rgb(var(--vend))} .b-ind{color:rgb(var(--ind))}
 
 /* gaveta */
 .drawer-bg{position:fixed;inset:0;background:rgba(5,8,10,.35);z-index:9}
@@ -146,7 +147,7 @@ a{color:inherit}
 .dr-title{font-family:var(--serif);font-weight:400;font-size:52px;margin:16px 36px 14px;line-height:1}
 .dr-legend{display:flex;gap:18px;padding:0 36px 18px;border-bottom:1px solid rgba(27,32,38,.15);font-size:11.5px;color:#55504A}
 .dr-legend i{display:inline-block;width:9px;height:9px;margin-right:7px;background:currentColor;vertical-align:-1px}
-.dr-legend .b-disp{color:#3E8E63}.dr-legend .b-res{color:#B9842A}.dr-legend .b-vend{color:#B4544A}
+.dr-legend .b-disp{color:#3E8E63}.dr-legend .b-res{color:#B9842A}.dr-legend .b-vend{color:#B4544A}.dr-legend .b-ind{color:#8A8F94}
 .dr-list{flex:1;overflow-y:auto;padding:0 36px 30px}
 .dr-row{display:grid;grid-template-columns:54px 1fr;grid-template-rows:auto auto;column-gap:14px;padding:16px 0;border-bottom:1px solid rgba(27,32,38,.12)}
 .dr-row:hover{background:linear-gradient(90deg,rgba(27,32,38,.04),rgba(27,32,38,0))}
@@ -156,6 +157,7 @@ a{color:inherit}
 .dr-units{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .du{display:inline-flex;align-items:baseline;gap:5px;padding:7px 10px;font-size:12.5px;font-weight:600;background:#fff;border:1px solid rgba(27,32,38,.14);cursor:pointer;position:relative;padding-left:20px;transition:border-color .15s,transform .15s}
 .du::before{content:'';position:absolute;left:9px;top:50%;width:6px;height:6px;border-radius:50%;margin-top:-3px;background:currentColor}
+.du.b-ind{color:#6E7378;background:rgba(255,255,255,.45);text-decoration:line-through}
 .du.b-disp{color:#2F7A52}.du.b-res{color:#A2721F}.du.b-vend{color:#A2473E;background:rgba(255,255,255,.45);text-decoration:line-through}
 .du small{font-size:9.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;opacity:.7;text-decoration:none}
 .du:hover{border-color:var(--cream-ink);transform:translateY(-1px)}
@@ -259,3 +261,17 @@ a{color:inherit}
   .stage{top:120px;bottom:64px}
   .topnav .link{font-size:12px}
 }
+.card-line{position:fixed;left:0;top:0;height:1px;background:rgba(239,232,218,.75);z-index:7;pointer-events:none}
+.card-line::after{content:'';position:absolute;left:-3px;top:-3px;width:7px;height:7px;border-radius:50%;background:var(--cream)}
+.ucard{transition:transform .16s ease}
+
+/* Vinila (fonte da marca): títulos e números em Light */
+.intro h1,.stat b,.ucard-num,.ucard-price,.dr-title,.dr-num,.floor-read h2,.panel-title,.facts b,.panel-price,.boot-word{font-weight:300;letter-spacing:-.02em}
+.intro h1{font-size:clamp(54px,6.6vw,98px)}
+.ucard-num{font-size:48px}
+.dr-title{font-size:44px}
+.dr-num{font-size:32px}
+.stat b{font-size:30px}
+.floor-read h2{font-size:clamp(40px,5.2vw,72px)}
+.panel-title{font-size:38px}
+.facts b{font-size:21px}

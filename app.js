@@ -2,6 +2,7 @@
 (() => {
 'use strict';
 const C = window.LB;
+if (C.fontCss){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = C.fontCss; document.head.appendChild(l); }
 const $ = (id) => document.getElementById(id);
 const SVGNS = 'http://www.w3.org/2000/svg';
 const fmtArea = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -22,10 +23,11 @@ for (let f = 2; f <= 15; f++){
 ['C01','C02','C03'].forEach(k => addUnit({ id: '16' + k.slice(1), key: k, floor: 16, lo: 16, hi: 16 }));
 UNITS.forEach(u => { u.status = 'disp'; u.price = null; u.obs = ''; u.t = C.types[u.key]; });
 
-const STATUS_TXT = { disp: 'Disponível', res: 'Reservado', vend: 'Vendido' };
+const STATUS_TXT = { disp: 'Disponível', res: 'Reservado', vend: 'Vendido', ind: 'Indisponível' };
 function normStatus(s){
   s = String(s || '').trim().toLowerCase();
   if (s.startsWith('vend')) return 'vend';
+  if (s.startsWith('indisp')) return 'ind';
   if (s.startsWith('res')) return 'res';
   return 'disp';
 }
@@ -96,15 +98,27 @@ let viewIdx = 0, filter = 'all', hoverId = null, pinnedId = null;
 const facade = $('facade'), keymap = $('keymap');
 const isTouch = matchMedia('(hover: none)').matches;
 
-function slabY(face, x, f){
-  const [xa, ya, ha] = face.a, [xb, yb, hb] = face.b;
-  const Ya = ya - (f - 2) * ha, Yb = yb - (f - 2) * hb;
-  return Ya + (Yb - Ya) * (x - xa) / (xb - xa);
+/* geometria medida (geometry.js): linhas das lajes em pixels da imagem panorâmica */
+C.views.forEach(v => {
+  const G = window.LB_GEO && window.LB_GEO[v.id];
+  if (!G) return;
+  v.faces = G.faces; v.cols = G.cols; v.cob = G.cob; v.callouts = G.callouts;
+  if (v.wide) v.wide.xf = [1, 0, 0];
+});
+function interp(xs, ys, x){
+  const n = xs.length;
+  if (x <= xs[0]) return ys[0] + (ys[1] - ys[0]) * (x - xs[0]) / (xs[1] - xs[0]);
+  if (x >= xs[n - 1]) return ys[n - 1] + (ys[n - 1] - ys[n - 2]) * (x - xs[n - 1]) / (xs[n - 1] - xs[n - 2]);
+  let i = 1; while (xs[i] < x) i++;
+  return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
 }
+function slabY(face, x, f){ return interp(face.xs, face.ys[String(f)], x); }
 function polyFor(view, col, lo, hi){
-  const F = view.faces[col[0]], x0 = col[1], x1 = col[2];
-  const p = [[x0, slabY(F, x0, lo)], [x1, slabY(F, x1, lo)], [x1, slabY(F, x1, hi + 1)], [x0, slabY(F, x0, hi + 1)]];
-  return p.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
+  const F = view.faces[col[0]], x0 = Math.min(col[1], col[2]), x1 = Math.max(col[1], col[2]);
+  const xs = [x0].concat(F.xs.filter(x => x > x0 + 0.5 && x < x1 - 0.5), [x1]);
+  const bot = xs.map(x => [x, slabY(F, x, lo)]);
+  const top = xs.slice().reverse().map(x => [x, slabY(F, x, hi + 1)]);
+  return bot.concat(top).map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
 }
 
 function buildFacade(){
@@ -168,7 +182,7 @@ function matches(u){
 function refreshStatus(){
   facade.querySelectorAll('.unit').forEach(g => {
     const u = BY_ID.get(g.dataset.id);
-    g.classList.remove('st-disp', 'st-res', 'st-vend');
+    g.classList.remove('st-disp', 'st-res', 'st-vend', 'st-ind');
     g.classList.add('st-' + u.status);
     g.classList.toggle('is-match', filter !== 'all' && matches(u));
     g.classList.toggle('is-dim', filter !== 'all' && !matches(u));
@@ -286,14 +300,30 @@ function showCard(u){
   card.classList.toggle('is-touch', isTouch);
   card.hidden = false;
 }
-function hideCard(){ card.hidden = true; }
-function placeCard(x, y){
-  const w = card.offsetWidth || 260, h = card.offsetHeight || 170, pad = 18;
-  let left = x + 26, top = y - h / 2;
-  if (left + w > innerWidth - pad) left = x - w - 26;
-  left = Math.max(pad, left);
-  top = Math.max(80, Math.min(innerHeight - h - pad, top));
-  card.style.transform = 'translate(' + left + 'px,' + top + 'px)';
+function hideCard(){ card.hidden = true; cline.hidden = true; }
+/* o cartão fica sempre AO LADO do prédio (nunca na frente), com uma linha-guia até a unidade */
+const cline = document.createElement('div'); cline.className = 'card-line'; cline.hidden = true;
+document.getElementById('building').appendChild(cline);
+function placeCard(){
+  const g = hoverId && facade.querySelector('.unit[data-id="' + hoverId + '"]');
+  const all = facade.querySelector('.units');
+  if (!g || !all) return;
+  const ub = g.getBoundingClientRect(), bb = all.getBoundingClientRect();
+  const w = card.offsetWidth || 270, h = card.offsetHeight || 170, pad = 18, gap = 56;
+  const cy = ub.top + ub.height / 2;
+  let left, side;
+  if (bb.right + gap + w <= innerWidth - pad){ left = bb.right + gap; side = 'r'; }
+  else if (bb.left - gap - w >= pad){ left = bb.left - gap - w; side = 'l'; }
+  else { side = 'b'; left = Math.max(pad, (innerWidth - w) / 2); }
+  let top = side === 'b' ? innerHeight - h - 150 : cy - h / 2;
+  top = Math.max(84, Math.min(innerHeight - h - 90, top));
+  card.style.transform = 'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px)';
+  if (side === 'b'){ cline.hidden = true; return; }
+  const y = Math.max(top + 14, Math.min(top + h - 14, cy));
+  const x0 = side === 'r' ? bb.right : left + w, x1 = side === 'r' ? left : bb.left;
+  cline.style.transform = 'translate(' + Math.round(Math.min(x0, x1)) + 'px,' + Math.round(y) + 'px)';
+  cline.style.width = Math.max(0, Math.round(Math.abs(x1 - x0))) + 'px';
+  cline.hidden = false;
 }
 $('cGo').addEventListener('click', () => { if (hoverId) openUnit(hoverId); });
 
@@ -472,10 +502,10 @@ function fillPanel(u){
   if (!$('pPlan').src.endsWith(plan.img)) $('pPlan').src = plan.img;
   $('pPlanCap').textContent = plan.cap;
   const p = C.pins[u.key]; const pin = $('pPin'); pin.style.left = p[0] + '%'; pin.style.top = p[1] + '%';
-  const sold = u.status === 'vend';
+  const sold = u.status === 'vend' || u.status === 'ind';
   const cta = $('pCta');
   cta.textContent = sold ? 'Ver unidades parecidas' : 'Quero esta unidade';
-  cta.href = waLink(sold ? 'Olá! Vi que a unidade ' + u.id + ' do Lebensart foi vendida. Quais opções parecidas estão disponíveis?' :
+  cta.href = waLink(sold ? 'Olá! Vi que a unidade ' + u.id + ' do Lebensart não está disponível. Quais opções parecidas estão disponíveis?' :
                           'Olá! Tenho interesse na unidade ' + u.id + ' do Lebensart (' + u.t.tipo + ', ' + fmtArea(u.t.area) + ' m²).');
   const alt = 4 + (u.floor - 1) * 3; // altura aproximada do drone (tour: 2º andar ≈ 7 m)
   $('fEyebrow').textContent = 'Vista real a ~' + alt + ' m · ' + C.face[u.key].label;
