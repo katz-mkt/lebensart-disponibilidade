@@ -44,3 +44,7 @@ Qualquer hospedagem estática serve (Railway, Netlify, Vercel, GitHub Pages): su
 - **Coberturas (16º)**: divisão 1601/1602/1603 na fachada é aproximada.
 - **Fundos**: a render original vai até o final 06; o trecho do 05 até a empena foi prolongado a partir da própria render, e céu/árvores das laterais vêm do Higgsfield (Seedream + inpaint Nano Banana).
 - **Orientação da vista 360**: calibrada pelo mapa de implantação do tour (norte ≈ 180°). Ajuste `face.yaw` em `config.js` se algum lado estiver girado.
+
+## Ao trocar imagens ou código
+
+Os arquivos são servidos com cache de 10 min. Depois de trocar uma imagem ou o `app.js`/`config.js`/`style.css`, aumente a versão `?v=` no `index.html` e nos caminhos `wide.img` do `config.js` para o navegador buscar a versão nova.
