@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lebensart · Disponibilidade</title>
+<meta name="description" content="Lebensart, Vale do Sereno. Escolha sua unidade na fachada e veja a vista real do andar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ================= PREDIO ================= -->
+<main id="building" class="screen is-on" aria-label="Disponibilidade por fachada">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="stage" id="stage">
+    <svg id="facade" class="facade" role="img" aria-label="Fachada do Lebensart com unidades clicáveis"></svg>
+    <div class="callouts" id="callouts"></div>
+  </div>
+  <div class="veil veil-l"></div>
+  <div class="veil veil-b"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <span class="wordmark">Lebensart</span>
+      <span class="brand-sep"></span>
+      <span class="brand-sub">Vale do Sereno · Nova Lima</span>
+    </a>
+    <nav class="topnav">
+      <button class="link" id="btnTurnTop" type="button">
+        <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/></svg>Girar prédio
+      </button>
+      <a class="cta-line" id="ctaTop" href="#" target="_blank" rel="noopener">Falar com um consultor</a>
+    </nav>
+  </header>
+
+  <section class="intro">
+    <p class="eyebrow">Vale do Sereno <span>/</span> Nova Lima</p>
+    <h1>Lebensart</h1>
+    <p class="lede">Apartamentos de 1 e 2 suítes,<br>duplex e coberturas lineares.</p>
+    <button class="btn-cream" id="btnExplore" type="button">Explorar a torre <span aria-hidden="true">↗</span></button>
+    <p class="sync">Disponibilidade <span id="syncState">carregando</span></p>
+  </section>
+
+  <!-- mapa-chave + giro -->
+  <aside class="keymap" aria-label="Lado do prédio">
+    <p class="km-cap">Você está vendo</p>
+    <p class="km-view" id="viewLabel">Frente</p>
+    <svg id="keymap" viewBox="860 270 620 410" aria-hidden="true"></svg>
+    <button class="turn-btn" id="btnTurn" type="button">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/></svg>
+      <span id="turnTxt">Ver fundos (05, 06, 07)</span>
+    </button>
+  </aside>
+
+  <!-- barra inferior -->
+  <footer class="bottombar">
+    <p class="bb-hint"><span class="dot"></span><span id="hintText">Selecione uma unidade na fachada</span></p>
+    <div class="filters" role="toolbar" aria-label="Filtrar unidades">
+      <button class="chip is-on" data-f="all" type="button">Todas</button>
+      <button class="chip" data-f="disp" type="button">Disponíveis</button>
+      <button class="chip" data-f="t1" type="button">1 suíte</button>
+      <button class="chip" data-f="t2" type="button">2 suítes</button>
+      <button class="chip" data-f="dx" type="button">Duplex</button>
+      <button class="chip" data-f="cob" type="button">Cobertura</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="nDisp">87</b><span>Disponíveis</span></div>
+      <div class="stat"><b>16</b><span>Pavimentos</span></div>
+    </div>
+  </footer>
+
+  <!-- cartao da unidade (hover) -->
+  <div class="ucard" id="ucard" hidden>
+    <div class="ucard-top"><span class="ucard-eyebrow" id="cFloor">8º pavimento</span><span class="badge" id="cBadge">Disponível</span></div>
+    <p class="ucard-num" id="cNum">802</p>
+    <p class="ucard-meta" id="cMeta">2 suítes · 97,55 m²</p>
+    <p class="ucard-price" id="cPrice"></p>
+    <button class="ucard-go" id="cGo" type="button">Ver a vista do andar <span aria-hidden="true">↗</span></button>
+    <p class="ucard-hint">Clique para ver a vista real deste andar</p>
+  </div>
+
+  <!-- gaveta: explorar a torre -->
+  <div class="drawer-bg" id="drawerBg" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Explorar a torre" aria-hidden="true">
+    <div class="dr-head">
+      <p class="eyebrow">Torre única · 87 unidades</p>
+      <button class="x" id="drawerClose" type="button" aria-label="Fechar">×</button>
+    </div>
+    <h2 class="dr-title">Explorar a torre</h2>
+    <div class="dr-legend">
+      <span><i class="b-disp"></i>Disponível</span><span><i class="b-res"></i>Reservado</span><span><i class="b-vend"></i>Vendido</span>
+    </div>
+    <div class="dr-list" id="drList"></div>
+  </aside>
+</main>
+
+<!-- ================= ANDAR (360) ================= -->
+<section id="floor" class="screen" aria-label="Vista do andar">
+  <canvas id="gl"></canvas>
+  <div class="veil veil-t"></div>
+  <div class="spin" id="spin"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <span class="wordmark">Lebensart</span>
+      <span class="brand-sep"></span>
+      <span class="brand-sub">Vista real do andar</span>
+    </a>
+  </header>
+
+  <div class="floor-read">
+    <p class="eyebrow" id="fEyebrow">Vista a 25 m</p>
+    <h2 id="fTitle">8º andar</h2>
+    <p class="floor-hint">Arraste para olhar em volta · role para aproximar</p>
+  </div>
+
+  <div class="tools">
+    <button class="tool" id="btnFace" type="button" title="Olhar para o lado da unidade" aria-label="Olhar para o lado da unidade">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+    </button>
+    <button class="tool" id="btnRot" type="button" aria-pressed="false" title="Giro automático" aria-label="Giro automático">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/></svg>
+    </button>
+    <button class="tool" id="btnFs" type="button" title="Tela cheia" aria-label="Tela cheia">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>
+    </button>
+  </div>
+
+  <aside class="panel" id="panel">
+    <div class="panel-scroll">
+      <div class="panel-top">
+        <span class="eyebrow" id="pFloor">8º pavimento</span>
+        <span class="badge" id="pBadge">Disponível</span>
+      </div>
+      <h3 class="panel-title">Unidade <span id="pNum">802</span></h3>
+      <div class="facts">
+        <div><b id="pArea">97,55</b><span>m² privativos</span></div>
+        <div><b id="pTipo">2 suítes</b><span id="pTipoSub">+ lavabo</span></div>
+        <div><b id="pFace">Noroeste</b><span>orientação</span></div>
+      </div>
+      <p class="panel-price" id="pPrice"></p>
+      <p class="panel-obs" id="pObs"></p>
+      <a class="btn-cream wide" id="pCta" href="#" target="_blank" rel="noopener">Quero esta unidade <span aria-hidden="true">↗</span></a>
+
+      <figure class="plan">
+        <div class="plan-wrap">
+          <img id="pPlan" src="img/planta-impar.jpg" alt="Planta do pavimento">
+          <span class="pin" id="pPin"></span>
+        </div>
+        <figcaption id="pPlanCap">Planta do pavimento tipo</figcaption>
+      </figure>
+
+      <div class="stepper">
+        <span>Mesma posição, outro andar</span>
+        <div>
+          <button class="step" id="stDown" type="button" aria-label="Andar abaixo">↓</button>
+          <button class="step" id="stUp" type="button" aria-label="Andar acima">↑</button>
+        </div>
+      </div>
+      <p class="disclaimer">Vista real feita por drone na altura aproximada do andar, antes da obra. Plantas e imagens são ilustrativas.</p>
+    </div>
+    <div class="panel-foot">
+      <button class="btn-ghost" id="btnBack" type="button">← Voltar à fachada</button>
+    </div>
+  </aside>
+</section>
+
+<div id="boot"><div class="boot-in"><p class="eyebrow">Disponibilidade</p><p class="boot-word">Lebensart</p><div class="boot-bar"><i id="bootbar"></i></div></div></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

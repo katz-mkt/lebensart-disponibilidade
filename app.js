@@ -1,0 +1,565 @@
+/* Lebensart · Disponibilidade — fachada interativa + vista 360 do andar */
+(() => {
+'use strict';
+const C = window.LB;
+const $ = (id) => document.getElementById(id);
+const SVGNS = 'http://www.w3.org/2000/svg';
+const fmtArea = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtMoney = (n) => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+const ord = (n) => n + 'º';
+
+/* ------------------------------------------------------------------
+   UNIDADES (87): pav. 2–15 finais 01–05; duplex 06/07 (sala no andar
+   ímpar, suíte no par de baixo); cobertura 1601–1603.
+------------------------------------------------------------------ */
+const UNITS = [];
+const BY_ID = new Map();
+function addUnit(u){ UNITS.push(u); BY_ID.set(u.id, u); }
+for (let f = 2; f <= 15; f++){
+  ['01','02','03','04','05'].forEach(k => addUnit({ id: f + k, key: k, floor: f, lo: f, hi: f }));
+  if (f % 2 === 1) ['06','07'].forEach(k => addUnit({ id: f + k, key: k, floor: f, lo: f - 1, hi: f }));
+}
+['C01','C02','C03'].forEach(k => addUnit({ id: '16' + k.slice(1), key: k, floor: 16, lo: 16, hi: 16 }));
+UNITS.forEach(u => { u.status = 'disp'; u.price = null; u.obs = ''; u.t = C.types[u.key]; });
+
+const STATUS_TXT = { disp: 'Disponível', res: 'Reservado', vend: 'Vendido' };
+function normStatus(s){
+  s = String(s || '').trim().toLowerCase();
+  if (s.startsWith('vend')) return 'vend';
+  if (s.startsWith('res')) return 'res';
+  return 'disp';
+}
+function floorLabel(u){
+  if (u.key === '06' || u.key === '07') return 'Duplex · ' + ord(u.lo) + ' e ' + ord(u.hi) + ' pavimentos';
+  if (u.floor === 16) return 'Cobertura · 16º pavimento';
+  return ord(u.floor) + ' pavimento';
+}
+
+/* ------------------------------------------------------------------
+   PLANILHA (Google Sheets via gviz/JSONP — não precisa de chave)
+------------------------------------------------------------------ */
+let syncTimer = null;
+function loadSheet(){
+  const cb = '__lbSheet' + Date.now();
+  let done = false;
+  const s = document.createElement('script');
+  const kill = () => { delete window[cb]; s.remove(); };
+  window[cb] = (resp) => {
+    done = true; kill();
+    try { applySheet(resp); setSync('ok'); } catch (e) { console.warn(e); setSync('fail'); }
+  };
+  s.src = 'https://docs.google.com/spreadsheets/d/' + C.sheetId +
+          '/gviz/tq?tqx=out:json;responseHandler:' + cb +
+          '&headers=1&sheet=' + encodeURIComponent(C.sheetTab) + '&_=' + Date.now();
+  s.onerror = () => { if (!done){ kill(); setSync('fail'); } };
+  document.head.appendChild(s);
+  setTimeout(() => { if (!done){ window[cb] = () => {}; s.remove(); setSync('fail'); } }, 9000);
+}
+function applySheet(resp){
+  if (!resp || resp.status === 'error') throw new Error('planilha sem acesso');
+  const cols = resp.table.cols.map(c => (c.label || '').trim().toLowerCase());
+  const idx = (pre) => cols.findIndex(l => l.startsWith(pre));
+  const iU = idx('unidade'), iS = idx('status'), iV = idx('valor'), iO = idx('observ');
+  if (iU < 0 || iS < 0) throw new Error('colunas não encontradas');
+  resp.table.rows.forEach(r => {
+    const c = r.c || [];
+    const cell = (i) => (i >= 0 && c[i]) ? c[i] : null;
+    const idv = cell(iU); if (!idv || idv.v == null) return;
+    const id = String(typeof idv.v === 'number' ? Math.round(idv.v) : idv.v).trim();
+    const u = BY_ID.get(id); if (!u) return;
+    u.status = normStatus(cell(iS) && cell(iS).v);
+    const v = cell(iV);
+    u.price = (v && typeof v.v === 'number' && v.v > 0) ? v.v : null;
+    const o = cell(iO); u.obs = (o && o.v) ? String(o.v) : '';
+  });
+  refreshStatus();
+}
+function setSync(state){
+  const el = $('syncState');
+  if (state === 'ok'){
+    const t = new Date();
+    el.textContent = 'atualizada às ' + t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    el.className = 'ok';
+  } else if (state === 'fail'){
+    el.textContent = 'tabela de referência';
+    el.className = 'fail';
+    el.title = 'Não foi possível ler a planilha. Verifique se ela está compartilhada como "Qualquer pessoa com o link".';
+  }
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(loadSheet, C.refreshSeconds * 1000);
+}
+
+/* ------------------------------------------------------------------
+   FACHADA
+------------------------------------------------------------------ */
+let viewIdx = 0, filter = 'all', hoverId = null, pinnedId = null;
+const facade = $('facade'), keymap = $('keymap');
+const isTouch = matchMedia('(hover: none)').matches;
+
+function slabY(face, x, f){
+  const [xa, ya, ha] = face.a, [xb, yb, hb] = face.b;
+  const Ya = ya - (f - 2) * ha, Yb = yb - (f - 2) * hb;
+  return Ya + (Yb - Ya) * (x - xa) / (xb - xa);
+}
+function polyFor(view, col, lo, hi){
+  const F = view.faces[col[0]], x0 = col[1], x1 = col[2];
+  const p = [[x0, slabY(F, x0, lo)], [x1, slabY(F, x1, lo)], [x1, slabY(F, x1, hi + 1)], [x0, slabY(F, x0, hi + 1)]];
+  return p.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
+}
+
+function buildFacade(){
+  const v = C.views[viewIdx];
+  const wide = v.wide;
+  facade.innerHTML = '';
+  $('stage').classList.toggle('is-wide', !!wide);
+  const img = document.createElementNS(SVGNS, 'image');
+  img.setAttribute('x', 0); img.setAttribute('y', 0); img.setAttribute('preserveAspectRatio', 'none');
+  if (wide){
+    // imagem panorâmica: ocupa a tela toda, sem recorte visível
+    facade.setAttribute('viewBox', '0 0 ' + wide.W + ' ' + wide.H);
+    facade.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    img.setAttribute('href', wide.img); img.setAttribute('width', wide.W); img.setAttribute('height', wide.H);
+    facade.appendChild(img);
+  } else {
+    facade.setAttribute('viewBox', v.box.join(' '));
+    facade.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    img.setAttribute('href', v.img); img.setAttribute('width', v.W); img.setAttribute('height', v.H);
+    const [bx, by, bw, bh] = v.box;
+    facade.insertAdjacentHTML('afterbegin',
+      '<defs><linearGradient id="gx" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".1" stop-color="#fff"/><stop offset=".9" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="gy" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".07" stop-color="#fff"/><stop offset=".93" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '<mask id="mx" maskUnits="userSpaceOnUse" x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '"><rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" fill="url(#gx)"/></mask>' +
+      '<mask id="my" maskUnits="userSpaceOnUse" x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '"><rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" fill="url(#gy)"/></mask></defs>');
+    const gm = document.createElementNS(SVGNS, 'g'); gm.setAttribute('mask', 'url(#my)');
+    img.setAttribute('mask', 'url(#mx)');
+    gm.appendChild(img); facade.appendChild(gm);
+  }
+  const gAll = document.createElementNS(SVGNS, 'g'); gAll.setAttribute('class', 'units');
+  if (wide) gAll.setAttribute('transform', 'matrix(' + wide.xf[0] + ' 0 0 ' + wide.xf[0] + ' ' + wide.xf[1] + ' ' + wide.xf[2] + ')');
+  UNITS.forEach(u => {
+    const cols = (u.floor === 16 ? v.cob : v.cols).filter(c => c[3] === u.key);
+    if (!cols.length) return;
+    const g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('class', 'unit');
+    g.dataset.id = u.id; g.dataset.floor = u.floor;
+    g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
+    g.setAttribute('aria-label', 'Unidade ' + u.id);
+    cols.forEach(c => {
+      const pg = document.createElementNS(SVGNS, 'polygon');
+      pg.setAttribute('points', polyFor(v, c, u.lo, u.hi));
+      g.appendChild(pg);
+    });
+    gAll.appendChild(g);
+  });
+  facade.appendChild(gAll);
+  $('backdrop').style.backgroundImage = wide ? 'none' : 'url("' + v.img + '")';
+  $('viewLabel').textContent = v.label;
+  $('turnTxt').textContent = C.views[(viewIdx + 1) % C.views.length].turnTxt;
+  requestAnimationFrame(placeCallouts);
+  refreshStatus();
+  buildKeymap();
+}
+
+function matches(u){
+  if (filter === 'all') return true;
+  if (filter === 'disp') return u.status === 'disp';
+  return u.t.group === filter;
+}
+function refreshStatus(){
+  facade.querySelectorAll('.unit').forEach(g => {
+    const u = BY_ID.get(g.dataset.id);
+    g.classList.remove('st-disp', 'st-res', 'st-vend');
+    g.classList.add('st-' + u.status);
+    g.classList.toggle('is-match', filter !== 'all' && matches(u));
+    g.classList.toggle('is-dim', filter !== 'all' && !matches(u));
+  });
+  $('nDisp').textContent = UNITS.filter(u => u.status === 'disp').length;
+  if (drawerOpen) buildDrawer();
+  if (current) fillPanel(current);
+  if (hoverId) showCard(BY_ID.get(hoverId));
+}
+
+/* mapa-chave: quais finais aparecem nesta face */
+function buildKeymap(){
+  const v = C.views[viewIdx];
+  const visible = new Set(v.cols.map(c => c[3]));
+  keymap.innerHTML = '';
+  const core = document.createElementNS(SVGNS, 'polygon');
+  core.setAttribute('points', C.keymap.core); core.setAttribute('class', 'km-core');
+  keymap.appendChild(core);
+  Object.keys(C.keymap).filter(k => k !== 'core').forEach(k => {
+    const g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('class', 'km-unit' + (visible.has(k) ? ' is-vis' : ''));
+    g.dataset.key = k;
+    const pg = document.createElementNS(SVGNS, 'polygon'); pg.setAttribute('points', C.keymap[k]);
+    const pts = C.keymap[k].split(' ').map(p => p.split(',').map(Number));
+    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    const t = document.createElementNS(SVGNS, 'text'); t.setAttribute('x', cx); t.setAttribute('y', cy + 8); t.textContent = k;
+    g.appendChild(pg); g.appendChild(t);
+    g.addEventListener('click', () => {
+      if (!visible.has(k)){
+        const i = C.views.findIndex(vv => vv.cols.some(c => c[3] === k));
+        if (i >= 0) turnTo(i);
+      }
+      filterKey = (filterKey === k) ? null : k; markKey();
+    });
+    keymap.appendChild(g);
+  });
+  // seta indicando de onde se olha
+  const eye = document.createElementNS(SVGNS, 'path');
+  eye.setAttribute('class', 'km-eye');
+  eye.setAttribute('d', viewIdx === 0 ? 'M905 290 l-18 -18 M905 290 l-4 -24 M905 290 l-24 -4' : 'M1035 665 l-16 14 M1035 665 l-22 2 M1035 665 l2 22');
+  keymap.appendChild(eye);
+  markKey();
+}
+let filterKey = null;
+function markKey(){
+  keymap.querySelectorAll('.km-unit').forEach(g => {
+    g.classList.toggle('is-key', g.dataset.key === filterKey);
+    const hu = hoverId && BY_ID.get(hoverId);
+    g.classList.toggle('is-hover', !!hu && (hu.key === g.dataset.key || (hu.floor === 16 && false)));
+  });
+  facade.querySelectorAll('.unit').forEach(g => {
+    g.classList.toggle('is-col', !!filterKey && BY_ID.get(g.dataset.id).key === filterKey);
+  });
+}
+
+function turnTo(i){
+  if (i === viewIdx) return;
+  const stage = $('stage');
+  const dir = i > viewIdx ? 1 : -1;
+  stage.classList.add('turn-out'); stage.style.setProperty('--dir', dir);
+  hideCard();
+  setTimeout(() => {
+    viewIdx = i; buildFacade();
+    stage.classList.remove('turn-out'); stage.classList.add('turn-in');
+    requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('turn-in')));
+  }, 380);
+}
+const nextView = () => turnTo((viewIdx + 1) % C.views.length);
+$('btnTurn').addEventListener('click', nextView);
+$('btnTurnTop').addEventListener('click', nextView);
+
+/* interação na fachada */
+function unitFromEvent(e){ const g = e.target.closest && e.target.closest('.unit'); return g ? g.dataset.id : null; }
+function setHover(id, quiet){
+  if (id === hoverId) return;
+  hoverId = id;
+  facade.querySelectorAll('.unit').forEach(g => {
+    g.classList.toggle('is-hover', g.dataset.id === id);
+    const u = id && BY_ID.get(id);
+    g.classList.toggle('is-floor', !!u && g.dataset.id !== id && +g.dataset.floor === u.floor);
+  });
+  markKey();
+  if (id && !quiet) showCard(BY_ID.get(id)); else hideCard();
+}
+facade.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch') return;
+  const id = unitFromEvent(e);
+  setHover(id);
+  if (id) placeCard(e.clientX, e.clientY);
+});
+facade.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch' && !pinnedId) setHover(null); });
+facade.addEventListener('click', (e) => {
+  const id = unitFromEvent(e);
+  if (!id){ pinnedId = null; setHover(null); return; }
+  if (isTouch && pinnedId !== id){
+    pinnedId = id; setHover(id); placeCard(e.clientX, e.clientY); return;
+  }
+  openUnit(id);
+});
+facade.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' '){ const id = unitFromEvent(e); if (id){ e.preventDefault(); openUnit(id); } }
+});
+facade.addEventListener('focusin', (e) => {
+  const id = unitFromEvent(e); if (!id) return;
+  setHover(id); const r = e.target.getBoundingClientRect(); placeCard(r.right, r.top + r.height / 2);
+});
+
+const card = $('ucard');
+function showCard(u){
+  $('cFloor').textContent = floorLabel(u);
+  $('cNum').textContent = u.id;
+  $('cMeta').textContent = u.t.tipo + ' ' + u.t.sub + ' · ' + fmtArea(u.t.area) + ' m²';
+  $('cPrice').textContent = u.price ? fmtMoney(u.price) : '';
+  const b = $('cBadge'); b.textContent = STATUS_TXT[u.status]; b.className = 'badge b-' + u.status;
+  card.classList.toggle('is-touch', isTouch);
+  card.hidden = false;
+}
+function hideCard(){ card.hidden = true; }
+function placeCard(x, y){
+  const w = card.offsetWidth || 260, h = card.offsetHeight || 170, pad = 18;
+  let left = x + 26, top = y - h / 2;
+  if (left + w > innerWidth - pad) left = x - w - 26;
+  left = Math.max(pad, left);
+  top = Math.max(80, Math.min(innerHeight - h - pad, top));
+  card.style.transform = 'translate(' + left + 'px,' + top + 'px)';
+}
+$('cGo').addEventListener('click', () => { if (hoverId) openUnit(hoverId); });
+
+/* filtros */
+document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+  filter = (filter === b.dataset.f && b.dataset.f !== 'all') ? 'all' : b.dataset.f;
+  document.querySelectorAll('.chip').forEach(x => x.classList.toggle('is-on', x.dataset.f === filter));
+  refreshStatus();
+}));
+
+/* gaveta "Explorar a torre" (lista de pavimentos) */
+let drawerOpen = false;
+function buildDrawer(){
+  const list = $('drList'); list.innerHTML = '';
+  for (let f = 16; f >= 2; f--){
+    const us = UNITS.filter(u => u.floor === f);
+    const nd = us.filter(u => u.status === 'disp').length;
+    const row = document.createElement('div'); row.className = 'dr-row';
+    const kind = f === 16 ? 'Cobertura linear' : (f % 2 ? 'Tipo · com sala dos duplex' : 'Tipo · com suítes dos duplex');
+    row.innerHTML = '<div class="dr-num">' + f + '</div><div class="dr-info"><b>' + (f === 16 ? 'Cobertura' : ord(f) + ' pavimento') +
+      '</b><span>' + kind + ' · ' + nd + (nd === 1 ? ' disponível' : ' disponíveis') + '</span></div><div class="dr-units"></div>';
+    const box = row.querySelector('.dr-units');
+    us.forEach(u => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'du b-' + u.status + (matches(u) ? '' : ' is-dim');
+      b.innerHTML = u.id + (u.key === '06' || u.key === '07' ? '<small>duplex</small>' : '');
+      b.title = u.t.tipo + ' ' + u.t.sub + ' · ' + fmtArea(u.t.area) + ' m² · ' + STATUS_TXT[u.status];
+      b.addEventListener('click', () => { closeDrawer(); openUnit(u.id); });
+      b.addEventListener('mouseenter', () => setHover(u.id, true));
+      box.appendChild(b);
+    });
+    row.addEventListener('mouseenter', () => highlightFloor(f));
+    list.appendChild(row);
+  }
+  list.onmouseleave = () => { highlightFloor(null); setHover(null); };
+}
+function highlightFloor(f){
+  facade.querySelectorAll('.unit').forEach(g => {
+    const u = BY_ID.get(g.dataset.id);
+    g.classList.toggle('is-floorsel', f != null && (u.floor === f || (u.lo <= f && u.hi >= f)));
+  });
+}
+function openDrawer(){ buildDrawer(); drawerOpen = true; $('drawer').classList.add('is-open'); $('drawer').setAttribute('aria-hidden', 'false'); $('drawerBg').hidden = false; hideCard(); }
+function closeDrawer(){ drawerOpen = false; $('drawer').classList.remove('is-open'); $('drawer').setAttribute('aria-hidden', 'true'); $('drawerBg').hidden = true; highlightFloor(null); }
+$('btnExplore').addEventListener('click', openDrawer);
+$('drawerClose').addEventListener('click', closeDrawer);
+$('drawerBg').addEventListener('click', closeDrawer);
+
+/* chamadas com linha-guia na fachada */
+function placeCallouts(){
+  const v = C.views[viewIdx], box = $('callouts'); box.innerHTML = '';
+  const ctm = facade.getScreenCTM(); if (!ctm) return;
+  const sr = $('stage').getBoundingClientRect();
+  (v.callouts || []).forEach(c => {
+    const F = v.faces[c.face];
+    const y = (slabY(F, c.x, Math.floor(c.f)) + slabY(F, c.x, Math.floor(c.f) + 1)) / 2;
+    const pt = facade.createSVGPoint(); const xf = v.wide ? v.wide.xf : [1, 0, 0]; pt.x = xf[0] * c.x + xf[1]; pt.y = xf[0] * y + xf[2];
+    const s = pt.matrixTransform(ctm);
+    const el = document.createElement('div');
+    el.className = 'callout' + (c.left ? ' to-left' : '');
+    el.style.left = (s.x - sr.left) + 'px'; el.style.top = (s.y - sr.top) + 'px';
+    el.innerHTML = '<i></i><span>' + c.text + '</span>';
+    box.appendChild(el);
+  });
+}
+addEventListener('resize', placeCallouts);
+
+/* ------------------------------------------------------------------
+   VISTA DO ANDAR (360 equirretangular, WebGL)
+------------------------------------------------------------------ */
+let current = null;
+const canvas = $('gl');
+let gl = null, U = {}, texCur = null, texNext = null, mix = 1, fading = false;
+let yaw = 0, pitch = 0, fov = 1.15, yawTarget = null, autoRot = false, dragging = false;
+const FOV_MIN = 0.55, FOV_MAX = 1.75, PITCH_MAX = 1.48;
+const texCache = new Map();
+
+function initGL(){
+  gl = canvas.getContext('webgl', { antialias: false, alpha: false });
+  if (!gl) return false;
+  const VS = 'attribute vec2 aPos;void main(){gl_Position=vec4(aPos,0.,1.);}';
+  const FS = `precision highp float;
+uniform vec2 uRes;uniform float uFov,uYaw,uPitch,uMix;uniform sampler2D uA,uB;
+const float PI=3.141592653589793;
+void main(){
+  vec2 ndc=(gl_FragCoord.xy/uRes)*2.0-1.0;
+  float t=tan(uFov*0.5);
+  vec3 d=normalize(vec3(ndc.x*t*(uRes.x/uRes.y),ndc.y*t,-1.0));
+  float cp=cos(uPitch),sp=sin(uPitch);
+  d=vec3(d.x,d.y*cp-d.z*sp,d.y*sp+d.z*cp);
+  float cy=cos(uYaw),sy=sin(uYaw);
+  d=vec3(d.x*cy+d.z*sy,d.y,-d.x*sy+d.z*cy);
+  vec2 uv=vec2(atan(-d.x,d.z)/(2.0*PI)+0.5,acos(clamp(d.y,-1.0,1.0))/PI);
+  gl_FragColor=mix(texture2D(uA,uv),texture2D(uB,uv),uMix);
+}`;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(prog, 'aPos'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  ['uRes', 'uFov', 'uYaw', 'uPitch', 'uMix', 'uA', 'uB'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+  gl.uniform1i(U.uA, 0); gl.uniform1i(U.uB, 1);
+  requestAnimationFrame(frame);
+  return true;
+}
+function loadPano(floor){
+  if (texCache.has(floor)) return Promise.resolve(texCache.get(floor));
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      texCache.set(floor, t);
+      if (texCache.size > 5){ const k = texCache.keys().next().value; if (k !== floor){ gl.deleteTexture(texCache.get(k)); texCache.delete(k); } }
+      res(t);
+    };
+    img.onerror = rej;
+    img.src = 'pano/pano_' + floor + '.webp';
+  });
+}
+let last = 0;
+function frame(now){
+  const dt = last ? Math.min((now - last) / 1000, .05) : 0; last = now;
+  if ($('floor').classList.contains('is-on')){
+    if (yawTarget !== null && !dragging){
+      let d = yawTarget - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      yaw += d * Math.min(1, dt * 3.2);
+      if (Math.abs(d) < 0.002) yawTarget = null;
+    } else if (autoRot && !dragging) yaw -= dt * 0.055;
+    if (fading){ mix = Math.min(1, mix + dt * 1.9); if (mix >= 1){ fading = false; texCur = texNext; } }
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+    gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uFov, fov); gl.uniform1f(U.uYaw, yaw);
+    gl.uniform1f(U.uPitch, pitch); gl.uniform1f(U.uMix, mix);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texCur || texNext);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texNext || texCur);
+    if (texCur || texNext) gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  requestAnimationFrame(frame);
+}
+const deg = (d) => d * Math.PI / 180;
+function faceUnit(){ if (current) yawTarget = deg(C.face[current.key].yaw); }
+
+function showFloorPano(u, firstOpen){
+  const f = u.floor;
+  $('spin').classList.add('on');
+  loadPano(f).then(t => {
+    if (current !== u) return;
+    $('spin').classList.remove('on');
+    if (!texCur || firstOpen){ texCur = t; texNext = t; mix = 1; }
+    else if (t !== texCur){ texNext = t; mix = 0; fading = true; }
+    if (firstOpen){ yaw = deg(C.face[u.key].yaw) + 0.9; pitch = -0.08; fov = 1.15; }
+    faceUnit();
+    [f + 1, f - 1].forEach(n => { if (n >= 2 && n <= 16) loadPano(n).catch(() => {}); });
+  }).catch(() => $('spin').classList.remove('on'));
+}
+
+function fillPanel(u){
+  $('pFloor').textContent = floorLabel(u);
+  $('pNum').textContent = u.id;
+  $('pArea').textContent = fmtArea(u.t.area);
+  $('pTipo').textContent = u.t.tipo; $('pTipoSub').textContent = u.t.sub;
+  $('pFace').textContent = C.face[u.key].label;
+  const b = $('pBadge'); b.textContent = STATUS_TXT[u.status]; b.className = 'badge b-' + u.status;
+  $('pPrice').textContent = u.price ? fmtMoney(u.price) : 'Consulte condições';
+  $('pObs').textContent = u.obs || (u.key === '06' || u.key === '07' ? 'Sala e cozinha no ' + ord(u.hi) + ' andar, suíte no ' + ord(u.lo) + '. A vista mostrada é a do ' + ord(u.hi) + '.' : '');
+  const plan = u.floor === 16 ? C.plans.cobertura : (u.floor % 2 ? C.plans.impar : C.plans.par);
+  if (!$('pPlan').src.endsWith(plan.img)) $('pPlan').src = plan.img;
+  $('pPlanCap').textContent = plan.cap;
+  const p = C.pins[u.key]; const pin = $('pPin'); pin.style.left = p[0] + '%'; pin.style.top = p[1] + '%';
+  const sold = u.status === 'vend';
+  const cta = $('pCta');
+  cta.textContent = sold ? 'Ver unidades parecidas' : 'Quero esta unidade';
+  cta.href = waLink(sold ? 'Olá! Vi que a unidade ' + u.id + ' do Lebensart foi vendida. Quais opções parecidas estão disponíveis?' :
+                          'Olá! Tenho interesse na unidade ' + u.id + ' do Lebensart (' + u.t.tipo + ', ' + fmtArea(u.t.area) + ' m²).');
+  const alt = 4 + (u.floor - 1) * 3; // altura aproximada do drone (tour: 2º andar ≈ 7 m)
+  $('fEyebrow').textContent = 'Vista real a ~' + alt + ' m · ' + C.face[u.key].label;
+  $('fTitle').textContent = u.floor === 16 ? 'Cobertura' : ord(u.floor) + ' andar';
+  // stepper: mesmo final, outro andar
+  const sib = (d) => UNITS.filter(x => x.key === u.key && (d > 0 ? x.floor > u.floor : x.floor < u.floor))
+                          .sort((a, b) => d > 0 ? a.floor - b.floor : b.floor - a.floor)[0];
+  $('stUp').disabled = !sib(1); $('stDown').disabled = !sib(-1);
+  $('stUp').onclick = () => { const s = sib(1); if (s) location.hash = '#u/' + s.id; };
+  $('stDown').onclick = () => { const s = sib(-1); if (s) location.hash = '#u/' + s.id; };
+}
+function waLink(msg){ return 'https://wa.me/' + C.whatsapp + '?text=' + encodeURIComponent(msg); }
+
+function openUnit(id){ location.hash = '#u/' + id; }
+function showUnit(id){
+  const u = BY_ID.get(id); if (!u) { location.hash = '#/'; return; }
+  if (!gl && !initGL()){
+    alert('Este navegador não tem WebGL. Abra no Chrome, Edge ou Safari atualizados.'); location.hash = '#/'; return;
+  }
+  const firstOpen = !$('floor').classList.contains('is-on');
+  const prevFloor = current && current.floor;
+  current = u;
+  hideCard(); pinnedId = null;
+  fillPanel(u);
+  $('building').classList.remove('is-on'); $('floor').classList.add('is-on');
+  document.title = 'Unidade ' + u.id + ' · Lebensart';
+  if (firstOpen || prevFloor !== u.floor) showFloorPano(u, firstOpen); else faceUnit();
+}
+function showBuilding(){
+  current = null;
+  $('floor').classList.remove('is-on'); $('building').classList.add('is-on');
+  document.title = 'Lebensart · Disponibilidade';
+}
+function route(){
+  const m = location.hash.match(/^#u\/(\d+)/);
+  if (m) showUnit(m[1]); else showBuilding();
+}
+window.addEventListener('hashchange', route);
+$('btnBack').addEventListener('click', () => { location.hash = '#/'; });
+
+/* controles do 360 */
+let px = 0, py = 0, pinch = 0;
+canvas.addEventListener('pointerdown', e => { dragging = true; yawTarget = null; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); canvas.classList.add('dragging'); });
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const k = fov / canvas.clientHeight * 1.15;
+  yaw += (e.clientX - px) * k; pitch += (e.clientY - py) * k;
+  pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, pitch));
+  px = e.clientX; py = e.clientY;
+});
+const endDrag = (e) => { dragging = false; canvas.classList.remove('dragging'); try { canvas.releasePointerCapture(e.pointerId); } catch (_) {} };
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('wheel', e => { e.preventDefault(); fov = Math.max(FOV_MIN, Math.min(FOV_MAX, fov + e.deltaY * 0.0013)); }, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  if (e.touches.length !== 2) return; e.preventDefault();
+  const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  if (pinch) fov = Math.max(FOV_MIN, Math.min(FOV_MAX, fov * (pinch / d))); pinch = d;
+}, { passive: false });
+canvas.addEventListener('touchend', () => { pinch = 0; });
+$('btnFace').addEventListener('click', faceUnit);
+$('btnRot').addEventListener('click', e => { autoRot = !autoRot; e.currentTarget.setAttribute('aria-pressed', String(autoRot)); });
+$('btnFs').addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); });
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ if (drawerOpen) closeDrawer(); else if (current) location.hash = '#/'; }
+  if (!current) return;
+  if (e.key === 'ArrowUp'){ $('stUp').click(); e.preventDefault(); }
+  else if (e.key === 'ArrowDown'){ $('stDown').click(); e.preventDefault(); }
+  else if (e.key === 'ArrowLeft'){ yawTarget = null; yaw += 0.09; }
+  else if (e.key === 'ArrowRight'){ yawTarget = null; yaw -= 0.09; }
+});
+
+/* ------------------------------------------------------------------
+   INÍCIO
+------------------------------------------------------------------ */
+$('ctaTop').href = waLink('Olá! Quero saber mais sobre o Lebensart.');
+if (isTouch) $('hintText').textContent = 'Toque numa unidade da fachada';
+$('bootbar').style.width = '30%';
+const first = new Image();
+first.onload = first.onerror = () => {
+  $('bootbar').style.width = '100%';
+  buildFacade(); route();
+  setTimeout(() => $('boot').classList.add('gone'), 250);
+  const v1 = C.views[1]; new Image().src = v1.wide ? v1.wide.img : v1.img; // pré-carrega a outra face
+};
+first.src = C.views[0].wide ? C.views[0].wide.img : C.views[0].img;
+loadSheet();
+})();
