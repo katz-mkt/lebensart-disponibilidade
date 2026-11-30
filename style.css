@@ -3,8 +3,8 @@
   --paper:#EEF0F2; --haze:#8F9AA6; --line:rgba(238,240,242,.14);
   --cream:#EFE8DA; --cream-2:#E4DBC9; --cream-ink:#1B2026;
   --disp:127,200,160; --res:232,184,92; --vend:217,119,107; --ind:150,156,163;
-  --sans:'Vinila','Helvetica Neue',Helvetica,Arial,sans-serif;
-  --serif:'Vinila','Helvetica Neue',Helvetica,Arial,sans-serif;
+  --sans:'Sora','Helvetica Neue',Helvetica,Arial,sans-serif;
+  --serif:'Sora','Helvetica Neue',Helvetica,Arial,sans-serif;
   --ease:cubic-bezier(.4,0,.2,1);
 }
 *{box-sizing:border-box}
@@ -265,28 +265,23 @@ a{color:inherit}
 .card-line::after{content:'';position:absolute;left:-3px;top:-3px;width:7px;height:7px;border-radius:50%;background:var(--cream)}
 .ucard{transition:transform .16s ease}
 
-/* Vinila (fonte da marca): títulos e números em Light */
-.intro h1,.stat b,.ucard-num,.ucard-price,.dr-title,.dr-num,.floor-read h2,.panel-title,.facts b,.panel-price,.boot-word{font-weight:300;letter-spacing:-.02em}
-.intro h1{font-size:clamp(54px,6.6vw,98px)}
-.ucard-num{font-size:48px}
+/* Sora · contraste de peso: títulos e números finos (200), rótulos e destaques fortes (600) */
+body{font-weight:300}
+.intro h1,.ucard-num,.dr-title,.dr-num,.floor-read h2,.stat b,.panel-price,.ucard-price{font-weight:200;letter-spacing:-.03em}
+.intro h1{font-size:clamp(52px,6.2vw,92px)}
+.ucard-num{font-size:52px}
 .dr-title{font-size:44px}
-.dr-num{font-size:32px}
-.stat b{font-size:30px}
-.floor-read h2{font-size:clamp(40px,5.2vw,72px)}
-.panel-title{font-size:38px}
-.facts b{font-size:21px}
-
-/* cartão compacto (telas sem espaço ao lado do prédio): uma faixa baixa, fora do prédio */
-.ucard.is-compact{width:min(360px,calc(100vw - 24px));padding:10px 14px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center}
-.ucard.is-compact .ucard-top{grid-column:2;grid-row:1;justify-content:flex-start;gap:8px}
-.ucard.is-compact .ucard-num{grid-column:1;grid-row:1 / span 2;font-size:34px;margin:0}
-.ucard.is-compact .ucard-meta{grid-column:2;grid-row:2;font-size:12px}
-.ucard.is-compact .ucard-price,.ucard.is-compact .ucard-hint{display:none}
-.ucard.is-compact .ucard-go{grid-column:1 / span 2;margin-top:8px;padding:9px 12px}
-
-/* cartão estreito (cabe ao lado do prédio em janelas médias) */
-.ucard.is-slim{width:210px;padding:14px 14px 12px}
-.ucard.is-slim .ucard-num{font-size:36px;margin:8px 0 2px}
-.ucard.is-slim .ucard-meta{font-size:12px}
-.ucard.is-slim .ucard-hint{display:none}
-.ucard.is-slim .ucard-top{flex-direction:column;align-items:flex-start;gap:6px}
+.dr-num{font-size:34px}
+.stat b{font-size:32px}
+.floor-read h2{font-size:clamp(40px,5vw,70px)}
+.panel-title{font-size:36px;font-weight:200;letter-spacing:-.02em}
+.panel-title span{font-weight:600}
+.facts b{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.eyebrow,.ucard-eyebrow,.km-cap,.badge,.dr-info b,.chip.is-on,.btn-cream,.ucard-go,.cta-line,.callout span,.du{font-weight:600}
+.lede{font-weight:300}
+.lede b{font-weight:600}
+.ucard-meta,.dr-info span,.panel-obs{font-weight:300}
+/* logo */
+.logo{height:34px;width:auto;display:block}
+.boot-logo{width:min(360px,70vw);height:auto;display:block;margin:14px auto 0}
+@media (max-width:820px){ .logo{height:26px} }

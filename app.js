@@ -222,7 +222,10 @@ function buildKeymap(){
   // seta indicando de onde se olha
   const eye = document.createElementNS(SVGNS, 'path');
   eye.setAttribute('class', 'km-eye');
-  eye.setAttribute('d', viewIdx === 0 ? 'M905 290 l-18 -18 M905 290 l-4 -24 M905 290 l-24 -4' : 'M1035 665 l-16 14 M1035 665 l-22 2 M1035 665 l2 22');
+  const EYE = { frente: 'M905 290 l-18 -18 M905 290 l-4 -24 M905 290 l-24 -4',
+                leste:  'M1455 300 l18 -18 M1455 300 l-2 -24 M1455 300 l24 2',
+                fundos: 'M1035 665 l-16 14 M1035 665 l-22 2 M1035 665 l2 22' };
+  eye.setAttribute('d', EYE[v.id] || EYE.frente);
   keymap.appendChild(eye);
   markKey();
 }
@@ -441,24 +444,56 @@ void main(){
   requestAnimationFrame(frame);
   return true;
 }
+function makeTex(img){
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  // WebGL1: textura que não é potência de 2 (ex.: 6144 px) só funciona com CLAMP_TO_EDGE
+  const pot = (n) => (n & (n - 1)) === 0;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, pot(img.width) ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+/* versão leve (2048 px): abre rápido; fica em cache para trocar de andar sem espera */
 function loadPano(floor){
   if (texCache.has(floor)) return Promise.resolve(texCache.get(floor));
   return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => {
-      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const t = makeTex(img);
       texCache.set(floor, t);
-      if (texCache.size > 5){ const k = texCache.keys().next().value; if (k !== floor){ gl.deleteTexture(texCache.get(k)); texCache.delete(k); } }
+      if (texCache.size > 5){
+        for (const [k, tx] of texCache){ if (k !== floor && tx !== texCur && tx !== texNext){ gl.deleteTexture(tx); texCache.delete(k); break; } }
+      }
       res(t);
     };
     img.onerror = rej;
     img.src = 'pano/pano_' + floor + '.webp';
   });
+}
+/* alta resolução (6144 px no computador, 4096 px no celular): só do andar aberto */
+let hd = { floor: null, tex: null }, hdTrash = [];
+function hdDir(){
+  if (/[?&]hd=0/.test(location.search)) return null;
+  const m = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  return m >= 8192 ? 'hd' : (m >= 4096 ? 'md' : null);
+}
+function loadHD(u){
+  const dir = hdDir(), f = u.floor;
+  if (!dir || hd.floor === f) return;
+  const img = new Image();
+  img.decoding = 'async';
+  img.onload = () => {
+    (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => {
+      if (!current || current.floor !== f) return;
+      const t = makeTex(img);
+      if (hd.tex) hdTrash.push(hd.tex);
+      hd = { floor: f, tex: t };
+      texNext = t; mix = 0; fading = true;      // troca suave da versão leve para a nítida
+    });
+  };
+  img.src = 'pano/' + dir + '/pano_' + f + '.webp';
 }
 let last = 0;
 function frame(now){
@@ -470,6 +505,7 @@ function frame(now){
       if (Math.abs(d) < 0.002) yawTarget = null;
     } else if (autoRot && !dragging) yaw -= dt * 0.055;
     if (fading){ mix = Math.min(1, mix + dt * 1.9); if (mix >= 1){ fading = false; texCur = texNext; } }
+    if (!fading && hdTrash.length){ hdTrash = hdTrash.filter(t => { if (t !== texCur && t !== texNext){ gl.deleteTexture(t); return false; } return true; }); }
     const dpr = Math.min(devicePixelRatio || 1, 2);
     const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
@@ -494,6 +530,7 @@ function showFloorPano(u, firstOpen){
     else if (t !== texCur){ texNext = t; mix = 0; fading = true; }
     if (firstOpen){ yaw = deg(C.face[u.key].yaw) + 0.9; pitch = -0.08; fov = 1.15; }
     faceUnit();
+    loadHD(u);
     [f + 1, f - 1].forEach(n => { if (n >= 2 && n <= 16) loadPano(n).catch(() => {}); });
   }).catch(() => $('spin').classList.remove('on'));
 }
