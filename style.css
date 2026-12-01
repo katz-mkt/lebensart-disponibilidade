@@ -35,9 +35,7 @@ a{color:inherit}
 .unit{cursor:pointer;outline:none}
 .unit polygon{fill:transparent;stroke:transparent;stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .18s ease,stroke .18s ease}
 .unit.st-disp{--c:var(--disp)} .unit.st-res{--c:var(--res)} .unit.st-vend{--c:var(--vend)} .unit.st-ind{--c:var(--ind)}
-.unit.st-ind polygon{fill:rgba(18,20,24,.42)}
-.unit.st-vend polygon{fill:rgba(18,20,24,.42)}
-.unit.st-res polygon{fill:rgba(var(--res),.12)}
+/* sem véu permanente: a fachada fica limpa; status aparece no hover, no filtro e no cartão */
 .unit.is-match polygon{fill:rgba(var(--c),.28);stroke:rgba(var(--c),.75)}
 .unit.is-dim{opacity:.35}
 .unit.is-col polygon{stroke:rgba(239,232,218,.75);fill:rgba(239,232,218,.12)}

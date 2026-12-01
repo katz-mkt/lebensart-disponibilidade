@@ -121,6 +121,33 @@ function polyFor(view, col, lo, hi){
   return bot.concat(top).map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
 }
 
+/* enquadramento: o prédio inteiro (com telhado e pódio) sempre visível; o resto da foto preenche a tela */
+function buildingBox(v){
+  if (v._bb) return v._bb;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  Object.values(v.faces).forEach(F => {
+    x0 = Math.min(x0, ...F.xs); x1 = Math.max(x1, ...F.xs);
+    y0 = Math.min(y0, ...F.ys['17']); y1 = Math.max(y1, ...F.ys['2']);
+  });
+  const h = y1 - y0, w = x1 - x0;
+  return (v._bb = { x0: x0 - w * 0.12, x1: x1 + w * 0.12, y0: y0 - h * 0.10, y1: Math.min(v.wide.H, y1 + h * 0.16) });
+}
+function fitView(v){
+  const wide = v.wide; if (!wide) return;
+  const st = $('stage').getBoundingClientRect(); if (!st.width || !st.height) return;
+  const A = st.width / st.height, W = wide.W, H = wide.H, B = buildingBox(v);
+  let vw, vh;
+  if (A >= W / H){ vw = W; vh = W / A; } else { vh = H; vw = H * A; }
+  if (vh < B.y1 - B.y0){ vh = B.y1 - B.y0; vw = vh * A; }
+  if (vw < B.x1 - B.x0){ vw = B.x1 - B.x0; vh = vw / A; }
+  let vx = vw <= W ? Math.max(0, Math.min(W - vw, (B.x0 + B.x1) / 2 - vw / 2)) : (W - vw) / 2;
+  let vy = H - vh;                               // prefere mostrar a base
+  if (vy > B.y0) vy = B.y0;                      // mas nunca corta o topo do prédio
+  if (vh <= H) vy = Math.max(0, Math.min(H - vh, vy)); else vy = H - vh;
+  facade.setAttribute('viewBox', [vx, vy, vw, vh].map(n => n.toFixed(1)).join(' '));
+}
+addEventListener('resize', () => { const v = C.views[viewIdx]; if (v.wide){ fitView(v); placeCallouts(); } });
+
 function buildFacade(){
   const v = C.views[viewIdx];
   const wide = v.wide;
@@ -130,8 +157,8 @@ function buildFacade(){
   img.setAttribute('x', 0); img.setAttribute('y', 0); img.setAttribute('preserveAspectRatio', 'none');
   if (wide){
     // imagem panorâmica: ocupa a tela toda, sem recorte visível
-    facade.setAttribute('viewBox', '0 0 ' + wide.W + ' ' + wide.H);
-    facade.setAttribute('preserveAspectRatio', 'xMidYMax slice');   // ancorada embaixo: a base do prédio sempre aparece; se sobrar corte, sai do céu
+    facade.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    fitView(v);
     img.setAttribute('href', wide.img); img.setAttribute('width', wide.W); img.setAttribute('height', wide.H);
     facade.appendChild(img);
   } else {
@@ -166,7 +193,7 @@ function buildFacade(){
     gAll.appendChild(g);
   });
   facade.appendChild(gAll);
-  $('backdrop').style.backgroundImage = wide ? 'none' : 'url("' + v.img + '")';
+  $('backdrop').style.backgroundImage = 'url("' + (wide ? wide.img : v.img) + '")';
   $('viewLabel').textContent = v.label;
   $('turnTxt').textContent = C.views[(viewIdx + 1) % C.views.length].turnTxt;
   requestAnimationFrame(placeCallouts);
