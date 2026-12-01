@@ -131,7 +131,7 @@ function buildFacade(){
   if (wide){
     // imagem panorâmica: ocupa a tela toda, sem recorte visível
     facade.setAttribute('viewBox', '0 0 ' + wide.W + ' ' + wide.H);
-    facade.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    facade.setAttribute('preserveAspectRatio', 'xMidYMax slice');   // ancorada embaixo: a base do prédio sempre aparece; se sobrar corte, sai do céu
     img.setAttribute('href', wide.img); img.setAttribute('width', wide.W); img.setAttribute('height', wide.H);
     facade.appendChild(img);
   } else {
@@ -399,6 +399,13 @@ function placeCallouts(){
     el.style.left = (s.x - sr.left) + 'px'; el.style.top = (s.y - sr.top) + 'px';
     el.innerHTML = '<i></i><span>' + c.text + '</span>';
     box.appendChild(el);
+    // não deixa a chamada passar por cima do texto da esquerda nem do mapa
+    const lr = el.querySelector('span').getBoundingClientRect();
+    for (const sel of ['.intro', '.keymap']){
+      const o = document.querySelector(sel); if (!o || !o.offsetParent) continue;
+      const r = o.getBoundingClientRect();
+      if (!(lr.right < r.left || lr.left > r.right || lr.bottom < r.top || lr.top > r.bottom)) { el.remove(); break; }
+    }
   });
 }
 addEventListener('resize', placeCallouts);
