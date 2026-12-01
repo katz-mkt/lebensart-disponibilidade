@@ -284,6 +284,6 @@ body{font-weight:300}
 .boot-logo{width:min(360px,70vw);height:auto;display:block;margin:14px auto 0}
 @media (max-width:820px){ .logo{height:26px} }
 
-@media (max-width:820px){ .stage.is-wide{top:0;bottom:58px} }
+@media (max-width:820px){ .stage.is-wide{top:118px;bottom:58px} }
 
 #building .veil-b{display:none}
