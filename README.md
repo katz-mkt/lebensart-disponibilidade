@@ -40,7 +40,9 @@ Abrir http://localhost:8765. (Abrir o `index.html` direto pelo Explorer não car
 
 ## Publicar
 
-Endereço oficial: **https://lebensart.com.br/disponibilidade/** (pasta `public_html/disponibilidade/` na Hostinger, ao lado do WordPress).
+Endereço atual: **https://katz-mkt.github.io/lebensart-disponibilidade/** (GitHub Pages, repositório katz-mkt/lebensart-disponibilidade; commit + push na branch main publica em ~1 min).
+
+Quando for para **lebensart.com.br/disponibilidade/** (pasta `public_html/disponibilidade/` na Hostinger, ao lado do WordPress), troque antes `og:url` e `og:image` no `index.html` para o endereço novo e siga:
 
 1. hPanel → Sites → lebensart.com.br → **Gerenciador de arquivos** → `public_html`.
 2. Criar a pasta `disponibilidade` (se ainda não existir) e entrar nela.
@@ -48,8 +50,6 @@ Endereço oficial: **https://lebensart.com.br/disponibilidade/** (pasta `public_
 4. Apagar o .zip do servidor e abrir https://lebensart.com.br/disponibilidade/.
 
 Para atualizar depois: subir só os arquivos alterados (e aumentar o `?v=`). Mudanças de status/valor são só na planilha.
-
-Cópia de trabalho no GitHub Pages (repositório katz-mkt/lebensart-disponibilidade): commit + push na branch main.
 
 ## Premissas (confirmadas pelo cliente em 03/12/2026)
 
