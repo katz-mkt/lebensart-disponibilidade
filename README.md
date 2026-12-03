@@ -1,6 +1,6 @@
 # Lebensart · Disponibilidade
 
-Site estático (HTML + CSS + JS, sem build). Fachada interativa com as 87 unidades, giro entre frente e fundos, gaveta "Explorar a torre" e, ao clicar numa unidade, a vista real 360° do andar (panorâmicas de drone do Tour 360), já virada para o lado da unidade.
+Site estático (HTML + CSS + JS, sem build). Fachada interativa com as 87 unidades e o rooftop, giro entre frente, lateral leste e fundos e, ao clicar numa unidade, a vista real 360° do andar (panorâmicas de drone do Tour 360), já virada para o lado da unidade, com a planta humanizada no painel. O rooftop abre a vista do topo com o lazer no painel.
 
 ## Arquivos
 
@@ -9,17 +9,22 @@ Site estático (HTML + CSS + JS, sem build). Fachada interativa com as 87 unidad
 | `index.html` | estrutura das duas telas (fachada e andar) |
 | `style.css` | visual |
 | `app.js` | lógica: fachada, filtros, gaveta, leitor 360 (WebGL), leitura da planilha |
-| `config.js` | **tudo que se ajusta**: ID da planilha, WhatsApp, tipologias, orientação de cada final, geometria das fachadas, marcadores das plantas |
+| `config.js` | **tudo que se ajusta**: ID da planilha, WhatsApp, tipologias, orientação de cada final, imagens das fachadas, plantas por tipo, rooftop (itens de lazer, contorno, direção da vista) |
+| `geometry.js` | linhas das lajes medidas em cada foto (polígonos das unidades) |
 | `img/fachada-frente-wide.jpg` | tela 3440×1440 (frente, finais 01–04) |
 | `img/fachada-fundos-wide.jpg` | render FACHADA_03 ampliada para 21:9; prédio no comprimento real, laterais geradas no Higgsfield |
-| `img/planta-*.jpg` | plantas do book do corretor (págs. 44–46) |
+| `img/fachada-leste.jpg` | lateral leste (final 05), render no estilo das outras duas |
+| `img/plantas/tipo-0N.webp` | plantas humanizadas por tipo, do PDF "2026 07 PLANTAS APTO" (sem a numeração) |
+| `img/planta-cobertura.jpg` | planta do 16º (coberturas), do book do corretor |
+| `img/rooftop/*.webp` | renders finais do lazer do rooftop |
+| `img/og-lebensart.jpg`, `img/favicon.png` | prévia ao compartilhar o link e ícone da aba |
 | `pano/pano_N.webp` | panorâmicas 360 do 2º ao 16º andar (+ rooftop e aérea) |
 
 ## Planilha (status)
 
 [Lebensart · Disponibilidade](https://docs.google.com/spreadsheets/d/1PQBjM8qP9VJ8CPLlHTFqCqQJOx-v0w7sYXo7z_HQcCc/edit), aba **Disponibilidade**.
 
-- Coluna **Status**: `Disponível`, `Reservado` ou `Vendido` (lista suspensa).
+- Coluna **Status**: `Disponível`, `Reservado`, `Vendido` ou `Indisponível` (lista suspensa).
 - Coluna **Valor (R$)**: opcional; se preenchida, aparece no cartão e no painel.
 - Coluna **Observação**: aparece no painel da unidade.
 - O site relê a planilha a cada 60 s.
@@ -35,7 +40,7 @@ Abrir http://localhost:8765. (Abrir o `index.html` direto pelo Explorer não car
 
 ## Publicar
 
-Qualquer hospedagem estática serve (Railway, Netlify, Vercel, GitHub Pages): suba a pasta inteira.
+Hoje está no GitHub Pages (repositório katz-mkt/lebensart-disponibilidade): commit + push na branch main publica em ~1 min. Qualquer outra hospedagem estática também serve: suba a pasta inteira. Se o endereço mudar, atualize `og:url` e `og:image` no `index.html`.
 
 ## Premissas a confirmar
 
