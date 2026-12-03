@@ -21,7 +21,7 @@ for (let f = 2; f <= 15; f++){
   if (f % 2 === 1) ['06','07'].forEach(k => addUnit({ id: f + k, key: k, floor: f, lo: f - 1, hi: f }));
 }
 ['C01','C02','C03'].forEach(k => addUnit({ id: '16' + k.slice(1), key: k, floor: 16, lo: 16, hi: 16 }));
-UNITS.forEach(u => { u.status = 'disp'; u.price = null; u.obs = ''; u.t = C.types[u.key]; });
+UNITS.forEach(u => { u.status = 'disp'; u.price = null; u.obs = ''; u.t = Object.assign({}, C.types[u.key], (C.special || {})[u.id]); });
 
 /* rooftop: não é unidade à venda; abre a vista do topo com o lazer no painel */
 const RT = C.rooftop;
@@ -656,7 +656,8 @@ function fillPanel(u){
   $('pArea').textContent = fmtArea(u.t.area);
   $('pTipo').textContent = u.t.tipo; $('pTipoSub').textContent = u.t.sub;
   const up = C.unitPlans[u.key];
-  if (up){ $('pExtra').textContent = up.extra[0]; $('pExtraSub').textContent = up.extra[1]; }
+  const ex = u.t.extra || (up && up.extra);
+  if (ex){ $('pExtra').textContent = ex[0]; $('pExtraSub').textContent = ex[1]; }
   else { $('pExtra').textContent = C.face[u.key].label; $('pExtraSub').textContent = 'orientação'; }
   const b = $('pBadge'); b.textContent = STATUS_TXT[u.status]; b.className = 'badge b-' + u.status;
   $('pPrice').textContent = u.price ? fmtMoney(u.price) : '';
@@ -664,7 +665,7 @@ function fillPanel(u){
   // planta: humanizada da unidade (tipos 01–07) ou pavimento da cobertura com marcador
   const pin = $('pPin');
   let img, cap;
-  if (up){ img = up.img; cap = up.cap || ''; pin.hidden = true; }
+  if (up){ img = up.img; cap = u.t.cap || up.cap || ''; pin.hidden = true; }
   else {
     const plan = C.plans.cobertura; img = plan.img; cap = plan.cap;
     const p = C.pins[u.key]; pin.hidden = false; pin.style.left = p[0] + '%'; pin.style.top = p[1] + '%';
