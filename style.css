@@ -340,3 +340,53 @@ body{font-weight:300}
 #panel #pCta{margin-top:24px}
 .plan-wrap img{max-height:max(200px,calc(100vh - 640px))}
 @media (max-width:820px){ .panel-scroll{padding-top:22px} .plan-wrap img{max-height:34vh} }
+
+/* ---------- rooftop (17º · lazer) ---------- */
+.roof{cursor:pointer;outline:none}
+.roof polygon{fill:transparent;stroke:transparent;stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .18s ease,stroke .18s ease}
+.roof.is-hover polygon,.roof:focus-visible polygon{fill:rgba(239,232,218,.42);stroke:var(--cream);stroke-width:2}
+.b-lazer{color:var(--cream)}
+.ucard.is-roof .ucard-num{font-size:44px}
+.panel.is-roof .u-only{display:none}
+.panel:not(.is-roof) .r-only{display:none}
+.panel-title em{font-style:normal}
+.roof-gal{margin:24px 0 0}
+.roof-main{display:block;width:100%;padding:0;border:0;background:#15171b;cursor:zoom-in;overflow:hidden}
+.roof-main img{display:block;width:100%;height:max(170px,calc(100vh - 690px));max-height:300px;object-fit:cover;transition:transform .6s var(--ease)}
+.roof-main:hover img{transform:scale(1.03)}
+.roof-gal figcaption{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#C6CDD4;margin-top:10px;font-weight:600}
+.roof-list{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+.roof-list button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:3px 0;cursor:pointer;text-align:left;color:#C6CDD4;font-size:12px;font-weight:300;line-height:1.25}
+.roof-list img{width:34px;height:26px;object-fit:cover;flex:0 0 auto;opacity:.6;outline:1px solid transparent;transition:opacity .2s,outline-color .2s}
+.roof-list button:hover{color:var(--paper)}
+.roof-list button:hover img{opacity:1}
+.roof-list li.is-on button{color:var(--cream)}
+.roof-list li.is-on img{opacity:1;outline-color:var(--cream)}
+.roof-cob{margin-top:22px;padding-top:16px;border-top:1px solid rgba(238,240,242,.2)}
+.roof-cob-cap{margin:0 0 10px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--haze);font-weight:600}
+.roof-cob-units{display:flex;gap:6px}
+.roof-cob-units .du{flex:1;flex-direction:column;align-items:center;gap:2px;padding-left:6px !important;background:rgba(255,255,255,.06);border:1px solid rgba(238,240,242,.22);color:var(--paper);padding:8px 6px;font-size:14px;cursor:pointer}
+.roof-cob-units .du small{display:block;font-size:9.5px;letter-spacing:.04em;text-transform:none;opacity:.7;text-decoration:none}
+.roof-cob-units .du.b-disp{border-color:rgba(var(--disp),.7)}
+.roof-cob-units .du.b-res{border-color:rgba(var(--res),.7)}
+.roof-cob-units .du.b-vend,.roof-cob-units .du.b-ind{opacity:.5;text-decoration:line-through}
+.roof-cob-units .du:hover{border-color:var(--cream)}
+.du.du-roof{color:var(--cream-ink)}
+@media (max-width:820px){ .roof-main img{height:30vh} }
+/* rooftop: lista só com nomes (cabe sem rolagem em notebook) */
+.roof-gal{margin-top:20px}
+.roof-main img{height:max(120px,calc(100vh - 730px))}
+.roof-list{margin-top:10px;gap:2px 12px}
+.roof-list button{padding:4px 0;gap:9px}
+.roof-list i{width:5px;height:5px;border-radius:50%;border:1px solid rgba(238,240,242,.5);flex:0 0 auto;transition:background .2s,border-color .2s}
+.roof-list li.is-on i{background:var(--cream);border-color:var(--cream)}
+.roof-cob{margin-top:16px;padding-top:12px}
+.panel.is-roof #pCta{margin-top:16px}
+
+/* sem o bloco de título: só a linha de sincronização, discreta, acima da barra inferior */
+.intro{top:auto;bottom:96px;transform:none;max-width:none}
+.intro .sync{margin:0}
+.panel.is-roof .panel-scroll{padding-top:84px}
+.panel.is-roof .facts span{white-space:nowrap}
+.roof-main img{height:max(110px,calc(100vh - 760px))}
+@media (max-width:820px){ .stage.is-wide{top:64px} .intro{display:none} }

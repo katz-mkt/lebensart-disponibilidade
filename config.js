@@ -57,7 +57,7 @@ window.LB = {
                  { face: 'L', x: 1050, f: 9, text: 'Varandas em todos os ambientes', left: true }],
       img: 'img/fachada-frente.jpg', W: 3177, H: 3999,
       /* versão panorâmica (tela 3440×1440): x' = a·x + tx, y' = a·y + ty */
-      wide: { img: 'img/fachada-frente-wide.jpg?v=20261203b', W: 3440, H: 1440, xf: [0.346621, 1174.14, 148.94] },
+      wide: { img: 'img/fachada-frente-wide.jpg?v=20261203d', W: 3440, H: 1440, xf: [0.346621, 1174.14, 148.94] },
       box: [250, 120, 2700, 3620],           // recorte exibido (x, y, w, h)
       faces: { L: { a: [850, 2954, 122.2], b: [1588, 2925, 170] },
                R: { a: [1588, 2925, 170],  b: [1962, 2921, 126.5] } },
@@ -72,7 +72,7 @@ window.LB = {
       id: 'leste', label: 'Lateral leste · finais 02 a 05', turnTxt: 'Ver a lateral (05)',
       img: 'img/fachada-leste.jpg', W: 3840, H: 2168,
       /* render 172_1 refeita no estilo da imagem da frente (entorno, luz, acabamentos) mantendo a estrutura; 4K; geometria medida em geometry.js */
-      wide: { img: 'img/fachada-leste.jpg?v=20261203b', W: 3840, H: 2168, xf: [1, 0, 0] },
+      wide: { img: 'img/fachada-leste.jpg?v=20261203d', W: 3840, H: 2168, xf: [1, 0, 0] },
       faces: {}, cols: [], cob: []
     },
     {
@@ -80,7 +80,7 @@ window.LB = {
       callouts: [{ face: 'R', x: 2740, f: 9, text: 'Duplex em dois níveis' }],
       img: 'img/fachada-fundos.jpg', W: 3200, H: 4000,
       /* versão panorâmica: render original + laterais ampliadas no Higgsfield (Seedream) */
-      wide: { img: 'img/fachada-fundos-wide.jpg?v=20261203b', W: 3383, H: 1440, xf: [0.36, 1051.54, -0.27] },
+      wide: { img: 'img/fachada-fundos-wide.jpg?v=20261203d', W: 3383, H: 1440, xf: [0.36, 1051.54, -0.27] },
       box: [1000, 250, 2200, 3650],
       faces: { L: { a: [1680, 3444, 140.5], b: [2292, 3399, 174.8] },
                R: { a: [2292, 3399, 174.8], b: [3200, 3420, 161.9] } },
@@ -90,6 +90,27 @@ window.LB = {
              ['R', 2292, 2700, 'C01'], ['R', 2700, 3303, 'C03']]
     }
   ],
+
+  /* ---------- rooftop (17º pavimento · lazer) ----------
+     Itens e imagens: book do corretor (p. 35–39), planta de áreas comuns (Rooftop) e renders finais 4K.
+     k = altura do coroamento acima da laje do 17º, em múltiplos da altura de um andar (medido em cada foto). */
+  rooftop: {
+    yaw: 130, alt: 50,   // 130° = vista para o vale (mata e torres ao fundo)
+    k: { frente: { L: 0.65, R: 0.65 } },
+    /* contorno do topo traçado na foto (px da imagem), da esquerda para a direita */
+    top: { fundos: [[1656, 424], [1882, 130], [2113, 284], [2203, 302], [2241, 311]],
+           leste:  [[1477, 304], [1666, 130], [2292, 506]] },
+    facts: [['7', 'ambientes'], ['Spa', 'sauna e massagem'], ['Vista', 'para o Vale']],
+    items: [
+      { nome: 'Varanda para o Vale',       img: 'img/rooftop/varanda.webp' },
+      { nome: 'Lounge · charutaria',       img: 'img/rooftop/lounge.webp' },
+      { nome: 'Espaço gourmet · bar',      img: 'img/rooftop/gourmet.webp' },
+      { nome: 'Jogos · bilhar e poker', img: 'img/rooftop/jogos.webp' },
+      { nome: 'Spa',                       img: 'img/rooftop/spa.webp' },
+      { nome: 'Sauna',                     img: 'img/rooftop/sauna.webp' },
+      { nome: 'Massagem',                  img: 'img/rooftop/massagem.webp' }
+    ]
+  },
 
   /* ---------- plantas humanizadas por unidade ----------
      Extraídas de "2026 07 PLANTAS APTO.pdf" sem os números/legenda (só a imagem da planta).

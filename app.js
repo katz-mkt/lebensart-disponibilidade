@@ -23,6 +23,11 @@ for (let f = 2; f <= 15; f++){
 ['C01','C02','C03'].forEach(k => addUnit({ id: '16' + k.slice(1), key: k, floor: 16, lo: 16, hi: 16 }));
 UNITS.forEach(u => { u.status = 'disp'; u.price = null; u.obs = ''; u.t = C.types[u.key]; });
 
+/* rooftop: não é unidade à venda; abre a vista do topo com o lazer no painel */
+const RT = C.rooftop;
+const ROOF = { id: 'R', roof: true, key: 'R', floor: 'r' };
+C.face.R = { yaw: RT.yaw, label: 'Vale' };
+
 const STATUS_TXT = { disp: 'Disponível', res: 'Reservado', vend: 'Vendido', ind: 'Indisponível' };
 function normStatus(s){
   s = String(s || '').trim().toLowerCase();
@@ -121,6 +126,18 @@ function polyFor(view, col, lo, hi){
   return bot.concat(top).map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
 }
 
+/* rooftop: da laje do 17º até o topo do coroamento (k = altura medida em andares) */
+function roofPts(v){
+  const K = RT.k[v.id] || {};
+  const faces = Object.keys(v.faces).map(k => [k, v.faces[k]]).sort((a, b) => a[1].xs[0] - b[1].xs[0]);
+  const bot = [], top = [];
+  faces.forEach(([k, F]) => F.xs.forEach((x, i) => {
+    const y17 = F.ys['17'][i], h = F.ys['16'][i] - y17;
+    bot.push([x, y17]); top.push([x, y17 - (K[k] || 1) * h]);
+  }));
+  if (RT.top && RT.top[v.id]) return bot.concat(RT.top[v.id].slice().reverse());
+  return bot.concat(top.reverse());
+}
 /* enquadramento: o prédio inteiro (com telhado e pódio) sempre visível; o resto da foto preenche a tela */
 function buildingBox(v){
   if (v._bb) return v._bb;
@@ -129,6 +146,7 @@ function buildingBox(v){
     x0 = Math.min(x0, ...F.xs); x1 = Math.max(x1, ...F.xs);
     y0 = Math.min(y0, ...F.ys['17']); y1 = Math.max(y1, ...F.ys['2']);
   });
+  y0 = Math.min(y0, ...roofPts(v).map(p => p[1]));
   const h = y1 - y0, w = x1 - x0;
   return (v._bb = { x0: x0 - w * 0.12, x1: x1 + w * 0.12, y0: y0 - h * 0.10, y1: Math.min(v.wide.H, y1 + h * 0.16) });
 }
@@ -192,6 +210,12 @@ function buildFacade(){
     });
     gAll.appendChild(g);
   });
+  const gr = document.createElementNS(SVGNS, 'g');
+  gr.setAttribute('class', 'roof'); gr.dataset.id = 'R';
+  gr.setAttribute('tabindex', '0'); gr.setAttribute('role', 'button'); gr.setAttribute('aria-label', 'Rooftop · lazer');
+  const rp = document.createElementNS(SVGNS, 'polygon');
+  rp.setAttribute('points', roofPts(v).map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '));
+  gr.appendChild(rp); gAll.appendChild(gr);
   facade.appendChild(gAll);
   $('backdrop').style.backgroundImage = 'url("' + (wide ? wide.img : v.img) + '")';
   $('viewLabel').textContent = v.label;
@@ -217,7 +241,7 @@ function refreshStatus(){
   $('nDisp').textContent = UNITS.filter(u => u.status === 'disp').length;
   if (drawerOpen) buildDrawer();
   if (current) fillPanel(current);
-  if (hoverId) showCard(BY_ID.get(hoverId));
+  if (hoverId) showCardFor(hoverId);
 }
 
 /* mapa-chave: quais finais aparecem nesta face */
@@ -285,7 +309,7 @@ $('btnTurn').addEventListener('click', nextView);
 $('btnTurnTop').addEventListener('click', nextView);
 
 /* interação na fachada */
-function unitFromEvent(e){ const g = e.target.closest && e.target.closest('.unit'); return g ? g.dataset.id : null; }
+function unitFromEvent(e){ const g = e.target.closest && e.target.closest('.unit, .roof'); return g ? g.dataset.id : null; }
 function setHover(id, quiet){
   if (id === hoverId) return;
   hoverId = id;
@@ -294,8 +318,9 @@ function setHover(id, quiet){
     const u = id && BY_ID.get(id);
     g.classList.toggle('is-floor', !!u && g.dataset.id !== id && +g.dataset.floor === u.floor);
   });
+  const r = facade.querySelector('.roof'); if (r) r.classList.toggle('is-hover', id === 'R');
   markKey();
-  if (id && !quiet) showCard(BY_ID.get(id)); else hideCard();
+  if (id && !quiet) showCardFor(id); else hideCard();
 }
 facade.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'touch') return;
@@ -321,7 +346,19 @@ facade.addEventListener('focusin', (e) => {
 });
 
 const card = $('ucard');
+function showCardFor(id){ if (id === 'R') showRoofCard(); else showCard(BY_ID.get(id)); }
+function showRoofCard(){
+  $('cFloor').textContent = '17º pavimento';
+  $('cNum').textContent = 'Rooftop';
+  $('cMeta').textContent = 'Lazer com spa, sauna, lounge, gourmet e varanda para o Vale';
+  $('cPrice').textContent = '';
+  const b = $('cBadge'); b.textContent = 'Lazer'; b.className = 'badge b-lazer';
+  card.classList.add('is-roof');
+  card.classList.toggle('is-touch', isTouch);
+  card.hidden = false;
+}
 function showCard(u){
+  card.classList.remove('is-roof');
   $('cFloor').textContent = floorLabel(u);
   $('cNum').textContent = u.id;
   $('cMeta').textContent = u.t.tipo + ' ' + u.t.sub + ' · ' + fmtArea(u.t.area) + ' m²';
@@ -335,7 +372,7 @@ function hideCard(){ card.hidden = true; cline.hidden = true; }
 const cline = document.createElement('div'); cline.className = 'card-line'; cline.hidden = true;
 document.getElementById('building').appendChild(cline);
 function placeCard(){
-  const g = hoverId && facade.querySelector('.unit[data-id="' + hoverId + '"]');
+  const g = hoverId && facade.querySelector('[data-id="' + hoverId + '"]');
   const all = facade.querySelector('.units');
   if (!g || !all) return;
   const ub = g.getBoundingClientRect(), bb = all.getBoundingClientRect();
@@ -377,6 +414,10 @@ document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () =
 let drawerOpen = false;
 function buildDrawer(){
   const list = $('drList'); list.innerHTML = '';
+  const rr = document.createElement('div'); rr.className = 'dr-row';
+  rr.innerHTML = '<div class="dr-num">17</div><div class="dr-info"><b>Rooftop</b><span>Lazer · spa, sauna, lounge e gourmet</span></div><div class="dr-units"><button class="du du-roof" type="button">Ver lazer</button></div>';
+  rr.querySelector('button').addEventListener('click', () => { closeDrawer(); openUnit('R'); });
+  list.appendChild(rr);
   for (let f = 16; f >= 2; f--){
     const us = UNITS.filter(u => u.floor === f);
     const nd = us.filter(u => u.status === 'disp').length;
@@ -407,7 +448,7 @@ function highlightFloor(f){
 }
 function openDrawer(){ buildDrawer(); drawerOpen = true; $('drawer').classList.add('is-open'); $('drawer').setAttribute('aria-hidden', 'false'); $('drawerBg').hidden = false; hideCard(); }
 function closeDrawer(){ drawerOpen = false; $('drawer').classList.remove('is-open'); $('drawer').setAttribute('aria-hidden', 'true'); $('drawerBg').hidden = true; highlightFloor(null); }
-$('btnExplore').addEventListener('click', openDrawer);
+$('btnExplore')?.addEventListener('click', openDrawer);
 $('drawerClose').addEventListener('click', closeDrawer);
 $('drawerBg').addEventListener('click', closeDrawer);
 
@@ -569,7 +610,48 @@ function showFloorPano(u, firstOpen){
   }).catch(() => $('spin').classList.remove('on'));
 }
 
+function fillRoof(){
+  const b = $('pBadge'); b.textContent = 'Lazer · 17º pavimento'; b.className = 'badge b-lazer';
+  $('pPre').textContent = 'Lazer'; $('pNum').textContent = 'Rooftop';
+  $('rFacts').innerHTML = RT.facts.map(f => '<div><b>' + f[0] + '</b><span>' + f[1] + '</span></div>').join('');
+  const list = $('rList');
+  if (!list.children.length){
+    RT.items.forEach((it, i) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<button type="button"><i></i><span>' + it.nome + '</span></button>';
+      li.querySelector('button').addEventListener('click', () => pickRoof(i));
+      list.appendChild(li);
+    });
+    pickRoof(0);
+  }
+  const box = $('rCob'); box.innerHTML = '';
+  UNITS.filter(x => x.floor === 16).forEach(x => {
+    const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'du b-' + x.status;
+    bt.innerHTML = x.id + '<small>' + fmtArea(x.t.area) + ' m²</small>';
+    bt.title = 'Cobertura linear · ' + STATUS_TXT[x.status];
+    bt.addEventListener('click', () => openUnit(x.id));
+    box.appendChild(bt);
+  });
+  const cta = $('pCta');
+  cta.firstChild.textContent = 'Quero conhecer o Lebensart ';
+  cta.href = waLink('Olá! Vi o rooftop do Lebensart e quero saber mais sobre o empreendimento.');
+  $('fEyebrow').textContent = 'Vista real a ~' + RT.alt + ' m · topo do edifício';
+  $('fTitle').textContent = 'Rooftop';
+  $('fBrandSub').textContent = 'Vista real do rooftop';
+  $('stUp').onclick = $('stDown').onclick = null;
+}
+function pickRoof(i){
+  const it = RT.items[i];
+  $('rMain').src = it.img; $('rMain').alt = it.nome; $('rCap').textContent = it.nome;
+  [...$('rList').children].forEach((li, j) => li.classList.toggle('is-on', j === i));
+}
 function fillPanel(u){
+  $('panel').classList.toggle('is-roof', !!u.roof);
+  if (u.roof) return fillRoof();
+  $('pPre').textContent = 'Unidade';
+  $('fBrandSub').textContent = 'Vista real do andar';
+  $('stRoof').hidden = u.floor !== 16;
+  $('stRoof').onclick = () => openUnit('R');
   $('pNum').textContent = u.id;
   $('pArea').textContent = fmtArea(u.t.area);
   $('pTipo').textContent = u.t.tipo; $('pTipoSub').textContent = u.t.sub;
@@ -597,7 +679,7 @@ function fillPanel(u){
                           'Olá! Tenho interesse na unidade ' + u.id + ' do Lebensart (' + u.t.tipo + ', ' + fmtArea(u.t.area) + ' m²).');
   const alt = 4 + (u.floor - 1) * 3; // altura aproximada do drone (tour: 2º andar ≈ 7 m)
   $('fEyebrow').textContent = 'Vista real a ~' + alt + ' m · ' + C.face[u.key].label;
-  $('fTitle').textContent = u.floor === 16 ? 'Cobertura' : ord(u.floor) + ' andar';
+  $('fTitle').textContent = ord(u.floor) + ' andar';
   // mesmo final, outro andar
   const sib = (d) => UNITS.filter(x => x.key === u.key && (d > 0 ? x.floor > u.floor : x.floor < u.floor))
                           .sort((a, b) => d > 0 ? a.floor - b.floor : b.floor - a.floor)[0];
@@ -610,9 +692,9 @@ function fillPanel(u){
 }
 function waLink(msg){ return 'https://wa.me/' + C.whatsapp + '?text=' + encodeURIComponent(msg); }
 
-function openUnit(id){ location.hash = '#u/' + id; }
+function openUnit(id){ location.hash = id === 'R' ? '#rooftop' : '#u/' + id; }
 function showUnit(id){
-  const u = BY_ID.get(id); if (!u) { location.hash = '#/'; return; }
+  const u = id === 'R' ? ROOF : BY_ID.get(id); if (!u) { location.hash = '#/'; return; }
   if (!gl && !initGL()){
     alert('Este navegador não tem WebGL. Abra no Chrome, Edge ou Safari atualizados.'); location.hash = '#/'; return;
   }
@@ -622,7 +704,7 @@ function showUnit(id){
   hideCard(); pinnedId = null;
   fillPanel(u);
   $('building').classList.remove('is-on'); $('floor').classList.add('is-on');
-  document.title = 'Unidade ' + u.id + ' · Lebensart';
+  document.title = (u.roof ? 'Rooftop' : 'Unidade ' + u.id) + ' · Lebensart';
   if (firstOpen || prevFloor !== u.floor) showFloorPano(u, firstOpen); else faceUnit();
 }
 function showBuilding(){
@@ -632,7 +714,7 @@ function showBuilding(){
 }
 function route(){
   const m = location.hash.match(/^#u\/(\d+)/);
-  if (m) showUnit(m[1]); else showBuilding();
+  if (m) showUnit(m[1]); else if (/^#rooftop/.test(location.hash)) showUnit('R'); else showBuilding();
 }
 window.addEventListener('hashchange', route);
 $('btnBack').addEventListener('click', () => { location.hash = '#/'; });
@@ -643,6 +725,7 @@ function planBox(open){
   else { box.classList.remove('on'); setTimeout(() => { box.hidden = true; }, 250); }
 }
 $('pPlanBtn').addEventListener('click', () => planBox(true));
+$('rMainBtn').addEventListener('click', () => { $('planBoxImg').src = $('rMain').src; $('planBox').hidden = false; requestAnimationFrame(() => $('planBox').classList.add('on')); });
 $('planBox').addEventListener('click', () => planBox(false));
 
 /* controles do 360 */
@@ -670,7 +753,7 @@ $('btnFs').addEventListener('click', () => { document.fullscreenElement ? docume
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape'){ if (!$('planBox').hidden) planBox(false); else if (drawerOpen) closeDrawer(); else if (current) location.hash = '#/'; }
   if (!current) return;
-  if (e.key === 'ArrowUp'){ $('stUp').click(); e.preventDefault(); }
+  if (e.key === 'ArrowUp'){ (!$('stRoof').hidden ? $('stRoof') : $('stUp')).click(); e.preventDefault(); }
   else if (e.key === 'ArrowDown'){ $('stDown').click(); e.preventDefault(); }
   else if (e.key === 'ArrowLeft'){ yawTarget = null; yaw += 0.09; }
   else if (e.key === 'ArrowRight'){ yawTarget = null; yaw -= 0.09; }
