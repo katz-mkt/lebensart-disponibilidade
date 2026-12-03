@@ -390,3 +390,8 @@ body{font-weight:300}
 .panel.is-roof .facts span{white-space:nowrap}
 .roof-main img{height:max(110px,calc(100vh - 760px))}
 @media (max-width:820px){ .stage.is-wide{top:64px} .intro{display:none} }
+
+/* logo oficial com "Powered by Porsche Consulting" */
+.logo{height:40px}
+@media (max-width:820px){ .logo{height:30px} }
+@media (max-width:420px){ #floor .brand-sep,#floor .brand-sub{display:none} }
