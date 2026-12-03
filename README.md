@@ -42,7 +42,7 @@ Abrir http://localhost:8765. (Abrir o `index.html` direto pelo Explorer não car
 
 Hoje está no GitHub Pages (repositório katz-mkt/lebensart-disponibilidade): commit + push na branch main publica em ~1 min. Qualquer outra hospedagem estática também serve: suba a pasta inteira. Se o endereço mudar, atualize `og:url` e `og:image` no `index.html`.
 
-## Premissas a confirmar
+## Premissas (confirmadas pelo cliente em 03/12/2026)
 
 - **Duplex 06/07**: numerados pelo andar da sala (ímpar): 306/307 … 1506/1507, com a suíte no andar de baixo (2º, 4º … 14º).
 - **2º pavimento**: o book lista as plantas tipo só a partir do 4º (pares) e 3º (ímpares), e cita uma unidade de "Área privativa 213 m²". Aqui o 2º usa as mesmas áreas do tipo. Ajuste na planilha e em `config.js` se for diferente.
