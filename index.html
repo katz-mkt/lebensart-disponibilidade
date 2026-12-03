@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@100;200;300;400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261201e">
+<link rel="stylesheet" href="style.css?v=20261203a">
 </head>
 <body>
 
@@ -130,46 +130,42 @@
   <aside class="panel" id="panel">
     <div class="panel-scroll">
       <div class="panel-top">
-        <span class="eyebrow" id="pFloor">8º pavimento</span>
         <span class="badge" id="pBadge">Disponível</span>
       </div>
       <h3 class="panel-title">Unidade <span id="pNum">802</span></h3>
       <div class="facts">
         <div><b id="pArea">97,55</b><span>m² privativos</span></div>
         <div><b id="pTipo">2 suítes</b><span id="pTipoSub">+ lavabo</span></div>
-        <div><b id="pFace">Noroeste</b><span>orientação</span></div>
+        <div><b id="pExtra">Varanda</b><span id="pExtraSub">privativa</span></div>
       </div>
       <p class="panel-price" id="pPrice"></p>
       <p class="panel-obs" id="pObs"></p>
-      <a class="btn-cream wide" id="pCta" href="#" target="_blank" rel="noopener">Quero esta unidade <span aria-hidden="true">↗</span></a>
 
-      <figure class="plan">
-        <div class="plan-wrap">
-          <img id="pPlan" src="img/planta-impar.jpg" alt="Planta do pavimento">
-          <span class="pin" id="pPin"></span>
-        </div>
-        <figcaption id="pPlanCap">Planta do pavimento tipo</figcaption>
+      <figure class="plan" id="pPlanFig">
+        <button class="plan-wrap" id="pPlanBtn" type="button" aria-label="Ampliar planta">
+          <img id="pPlan" src="img/plantas/tipo-02.webp" alt="Planta da unidade">
+          <span class="pin" id="pPin" hidden></span>
+        </button>
+        <figcaption id="pPlanCap"></figcaption>
       </figure>
 
-      <div class="stepper">
-        <span>Mesma posição, outro andar</span>
-        <div>
-          <button class="step" id="stDown" type="button" aria-label="Andar abaixo">↓</button>
-          <button class="step" id="stUp" type="button" aria-label="Andar acima">↑</button>
-        </div>
+      <div class="floors" aria-label="Mesma posição, outro andar">
+        <button class="floor-step" id="stUp" type="button"><i aria-hidden="true">↑</i><span id="stUpTxt">9º andar</span></button>
+        <button class="floor-step" id="stDown" type="button"><i aria-hidden="true">↓</i><span id="stDownTxt">7º andar</span></button>
       </div>
+
+      <button class="btn-ghost" id="btnBack" type="button"><span aria-hidden="true">←</span> Voltar para fachada</button>
       <p class="disclaimer">Vista real feita por drone na altura aproximada do andar, antes da obra. Plantas e imagens são ilustrativas.</p>
-    </div>
-    <div class="panel-foot">
-      <button class="btn-ghost" id="btnBack" type="button">← Voltar à fachada</button>
     </div>
   </aside>
 </section>
 
+<div class="lightbox" id="planBox" hidden><button class="x" id="planBoxX" type="button" aria-label="Fechar">×</button><img id="planBoxImg" alt="Planta da unidade"></div>
+
 <div id="boot"><div class="boot-in"><p class="eyebrow">Disponibilidade</p><img class="boot-logo" src="img/logo-lebensart-marca.svg" alt="Lebensart"><div class="boot-bar"><i id="bootbar"></i></div></div></div>
 
-<script src="config.js?v=20261201e"></script>
-<script src="geometry.js?v=20261201e"></script>
-<script src="app.js?v=20261201e"></script>
+<script src="config.js?v=20261203a"></script>
+<script src="geometry.js?v=20261203a"></script>
+<script src="app.js?v=20261203a"></script>
 </body>
 </html>

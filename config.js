@@ -57,7 +57,7 @@ window.LB = {
                  { face: 'L', x: 1050, f: 9, text: 'Varandas em todos os ambientes', left: true }],
       img: 'img/fachada-frente.jpg', W: 3177, H: 3999,
       /* versão panorâmica (tela 3440×1440): x' = a·x + tx, y' = a·y + ty */
-      wide: { img: 'img/fachada-frente-wide.jpg?v=20261201e', W: 3440, H: 1440, xf: [0.346621, 1174.14, 148.94] },
+      wide: { img: 'img/fachada-frente-wide.jpg?v=20261203a', W: 3440, H: 1440, xf: [0.346621, 1174.14, 148.94] },
       box: [250, 120, 2700, 3620],           // recorte exibido (x, y, w, h)
       faces: { L: { a: [850, 2954, 122.2], b: [1588, 2925, 170] },
                R: { a: [1588, 2925, 170],  b: [1962, 2921, 126.5] } },
@@ -72,7 +72,7 @@ window.LB = {
       id: 'leste', label: 'Lateral leste · finais 02 a 05', turnTxt: 'Ver a lateral (05)',
       img: 'img/fachada-leste.jpg', W: 3840, H: 2168,
       /* render 172_1 refeita no estilo da imagem da frente (entorno, luz, acabamentos) mantendo a estrutura; 4K; geometria medida em geometry.js */
-      wide: { img: 'img/fachada-leste.jpg?v=20261201e', W: 3840, H: 2168, xf: [1, 0, 0] },
+      wide: { img: 'img/fachada-leste.jpg?v=20261203a', W: 3840, H: 2168, xf: [1, 0, 0] },
       faces: {}, cols: [], cob: []
     },
     {
@@ -80,7 +80,7 @@ window.LB = {
       callouts: [{ face: 'R', x: 2740, f: 9, text: 'Duplex em dois níveis' }],
       img: 'img/fachada-fundos.jpg', W: 3200, H: 4000,
       /* versão panorâmica: render original + laterais ampliadas no Higgsfield (Seedream) */
-      wide: { img: 'img/fachada-fundos-wide.jpg?v=20261201e', W: 3383, H: 1440, xf: [0.36, 1051.54, -0.27] },
+      wide: { img: 'img/fachada-fundos-wide.jpg?v=20261203a', W: 3383, H: 1440, xf: [0.36, 1051.54, -0.27] },
       box: [1000, 250, 2200, 3650],
       faces: { L: { a: [1680, 3444, 140.5], b: [2292, 3399, 174.8] },
                R: { a: [2292, 3399, 174.8], b: [3200, 3420, 161.9] } },
@@ -91,7 +91,20 @@ window.LB = {
     }
   ],
 
-  /* ---------- plantas e posição do marcador (% da imagem) ---------- */
+  /* ---------- plantas humanizadas por unidade ----------
+     Extraídas de "2026 07 PLANTAS APTO.pdf" sem os números/legenda (só a imagem da planta).
+     extra = terceiro dado do painel (varandas, conforme a legenda de cada tipo). */
+  unitPlans: {
+    '01': { img: 'img/plantas/tipo-01.webp', extra: ['3 varandas', 'privativas'] },
+    '02': { img: 'img/plantas/tipo-02.webp', extra: ['3 varandas', 'privativas'] },
+    '03': { img: 'img/plantas/tipo-03.webp', extra: ['Varanda', 'privativa'] },
+    '04': { img: 'img/plantas/tipo-04.webp', extra: ['Varanda', 'privativa'] },
+    '05': { img: 'img/plantas/tipo-05.webp', extra: ['2 varandas', 'privativas'] },
+    '06': { img: 'img/plantas/tipo-06.webp', extra: ['Varanda', 'privativa'], cap: 'À esquerda, sala e cozinha · à direita, a suíte' },
+    '07': { img: 'img/plantas/tipo-07.webp', extra: ['Varanda', 'privativa'], cap: 'À esquerda, sala e cozinha · à direita, a suíte' }
+  },
+
+  /* ---------- coberturas: planta do pavimento e posição do marcador (% da imagem) ---------- */
   plans: {
     impar:     { img: 'img/planta-impar.jpg',     cap: 'Pavimentos 3, 5, 7, 9, 11, 13 e 15' },
     par:       { img: 'img/planta-par.jpg',       cap: 'Pavimentos 2, 4, 6, 8, 10, 12 e 14' },

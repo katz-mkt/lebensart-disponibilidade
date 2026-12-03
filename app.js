@@ -570,32 +570,38 @@ function showFloorPano(u, firstOpen){
 }
 
 function fillPanel(u){
-  $('pFloor').textContent = floorLabel(u);
   $('pNum').textContent = u.id;
   $('pArea').textContent = fmtArea(u.t.area);
   $('pTipo').textContent = u.t.tipo; $('pTipoSub').textContent = u.t.sub;
-  $('pFace').textContent = C.face[u.key].label;
+  const up = C.unitPlans[u.key];
+  if (up){ $('pExtra').textContent = up.extra[0]; $('pExtraSub').textContent = up.extra[1]; }
+  else { $('pExtra').textContent = C.face[u.key].label; $('pExtraSub').textContent = 'orientação'; }
   const b = $('pBadge'); b.textContent = STATUS_TXT[u.status]; b.className = 'badge b-' + u.status;
-  $('pPrice').textContent = u.price ? fmtMoney(u.price) : 'Consulte condições';
+  $('pPrice').textContent = u.price ? fmtMoney(u.price) : '';
   $('pObs').textContent = u.obs || (u.key === '06' || u.key === '07' ? 'Sala e cozinha no ' + ord(u.hi) + ' andar, suíte no ' + ord(u.lo) + '. A vista mostrada é a do ' + ord(u.hi) + '.' : '');
-  const plan = u.floor === 16 ? C.plans.cobertura : (u.floor % 2 ? C.plans.impar : C.plans.par);
-  if (!$('pPlan').src.endsWith(plan.img)) $('pPlan').src = plan.img;
-  $('pPlanCap').textContent = plan.cap;
-  const p = C.pins[u.key]; const pin = $('pPin'); pin.style.left = p[0] + '%'; pin.style.top = p[1] + '%';
-  const sold = u.status === 'vend' || u.status === 'ind';
-  const cta = $('pCta');
-  cta.textContent = sold ? 'Ver unidades parecidas' : 'Quero esta unidade';
-  cta.href = waLink(sold ? 'Olá! Vi que a unidade ' + u.id + ' do Lebensart não está disponível. Quais opções parecidas estão disponíveis?' :
-                          'Olá! Tenho interesse na unidade ' + u.id + ' do Lebensart (' + u.t.tipo + ', ' + fmtArea(u.t.area) + ' m²).');
+  // planta: humanizada da unidade (tipos 01–07) ou pavimento da cobertura com marcador
+  const pin = $('pPin');
+  let img, cap;
+  if (up){ img = up.img; cap = up.cap || ''; pin.hidden = true; }
+  else {
+    const plan = C.plans.cobertura; img = plan.img; cap = plan.cap;
+    const p = C.pins[u.key]; pin.hidden = false; pin.style.left = p[0] + '%'; pin.style.top = p[1] + '%';
+  }
+  if (!$('pPlan').src.endsWith(img)) $('pPlan').src = img;
+  $('pPlanCap').textContent = cap;
+  $('pPlanFig').classList.toggle('is-cob', !up);
   const alt = 4 + (u.floor - 1) * 3; // altura aproximada do drone (tour: 2º andar ≈ 7 m)
   $('fEyebrow').textContent = 'Vista real a ~' + alt + ' m · ' + C.face[u.key].label;
   $('fTitle').textContent = u.floor === 16 ? 'Cobertura' : ord(u.floor) + ' andar';
-  // stepper: mesmo final, outro andar
+  // mesmo final, outro andar
   const sib = (d) => UNITS.filter(x => x.key === u.key && (d > 0 ? x.floor > u.floor : x.floor < u.floor))
                           .sort((a, b) => d > 0 ? a.floor - b.floor : b.floor - a.floor)[0];
-  $('stUp').disabled = !sib(1); $('stDown').disabled = !sib(-1);
-  $('stUp').onclick = () => { const s = sib(1); if (s) location.hash = '#u/' + s.id; };
-  $('stDown').onclick = () => { const s = sib(-1); if (s) location.hash = '#u/' + s.id; };
+  [['stUp', 1], ['stDown', -1]].forEach(([id, d]) => {
+    const s = sib(d), el = $(id);
+    el.hidden = !s;
+    if (s) $(id + 'Txt').textContent = ord(s.floor) + ' andar';
+    el.onclick = () => { if (s) location.hash = '#u/' + s.id; };
+  });
 }
 function waLink(msg){ return 'https://wa.me/' + C.whatsapp + '?text=' + encodeURIComponent(msg); }
 
@@ -625,6 +631,14 @@ function route(){
 }
 window.addEventListener('hashchange', route);
 $('btnBack').addEventListener('click', () => { location.hash = '#/'; });
+/* planta ampliada */
+function planBox(open){
+  const box = $('planBox');
+  if (open){ $('planBoxImg').src = $('pPlan').src; box.hidden = false; requestAnimationFrame(() => box.classList.add('on')); }
+  else { box.classList.remove('on'); setTimeout(() => { box.hidden = true; }, 250); }
+}
+$('pPlanBtn').addEventListener('click', () => planBox(true));
+$('planBox').addEventListener('click', () => planBox(false));
 
 /* controles do 360 */
 let px = 0, py = 0, pinch = 0;
@@ -649,7 +663,7 @@ $('btnFace').addEventListener('click', faceUnit);
 $('btnRot').addEventListener('click', e => { autoRot = !autoRot; e.currentTarget.setAttribute('aria-pressed', String(autoRot)); });
 $('btnFs').addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); });
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape'){ if (drawerOpen) closeDrawer(); else if (current) location.hash = '#/'; }
+  if (e.key === 'Escape'){ if (!$('planBox').hidden) planBox(false); else if (drawerOpen) closeDrawer(); else if (current) location.hash = '#/'; }
   if (!current) return;
   if (e.key === 'ArrowUp'){ $('stUp').click(); e.preventDefault(); }
   else if (e.key === 'ArrowDown'){ $('stDown').click(); e.preventDefault(); }
