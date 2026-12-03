@@ -590,6 +590,11 @@ function fillPanel(u){
   if (!$('pPlan').src.endsWith(img)) $('pPlan').src = img;
   $('pPlanCap').textContent = cap;
   $('pPlanFig').classList.toggle('is-cob', !up);
+  const sold = u.status === 'vend' || u.status === 'ind';
+  const cta = $('pCta');
+  cta.firstChild.textContent = (sold ? 'Ver unidades parecidas' : 'Quero esta unidade') + ' ';
+  cta.href = waLink(sold ? 'Olá! Vi que a unidade ' + u.id + ' do Lebensart não está disponível. Quais opções parecidas estão disponíveis?' :
+                          'Olá! Tenho interesse na unidade ' + u.id + ' do Lebensart (' + u.t.tipo + ', ' + fmtArea(u.t.area) + ' m²).');
   const alt = 4 + (u.floor - 1) * 3; // altura aproximada do drone (tour: 2º andar ≈ 7 m)
   $('fEyebrow').textContent = 'Vista real a ~' + alt + ' m · ' + C.face[u.key].label;
   $('fTitle').textContent = u.floor === 16 ? 'Cobertura' : ord(u.floor) + ' andar';

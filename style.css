@@ -332,3 +332,11 @@ body{font-weight:300}
   .floors{flex-direction:row;justify-content:center;gap:28px;margin-top:22px}
   .floor-step{width:auto}
 }
+#panel #pCta{margin-top:34px}
+#panel #pCta + .btn-ghost{margin-top:10px}
+/* com o botão de WhatsApp: a planta se ajusta para o painel caber sem rolagem */
+.panel-scroll{padding-top:92px}
+.floors{margin-top:24px}
+#panel #pCta{margin-top:24px}
+.plan-wrap img{max-height:max(200px,calc(100vh - 640px))}
+@media (max-width:820px){ .panel-scroll{padding-top:22px} .plan-wrap img{max-height:34vh} }
