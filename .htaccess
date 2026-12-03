@@ -1,0 +1,13 @@
+# Lebensart · Disponibilidade (pasta /disponibilidade/ dentro do WordPress)
+DirectoryIndex index.html
+Options -Indexes
+
+<IfModule mod_headers.c>
+  # a página sempre confere se há versão nova; imagens, panorâmicas e scripts usam ?v= e podem ficar em cache
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(js|css|jpg|png|webp|svg)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>
