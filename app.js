@@ -682,14 +682,33 @@ function fillPanel(u){
   $('fEyebrow').textContent = 'Vista real a ~' + alt + ' m · ' + C.face[u.key].label;
   $('fTitle').textContent = ord(u.floor) + ' andar';
   // mesmo final, outro andar
-  const sib = (d) => UNITS.filter(x => x.key === u.key && (d > 0 ? x.floor > u.floor : x.floor < u.floor))
-                          .sort((a, b) => d > 0 ? a.floor - b.floor : b.floor - a.floor)[0];
+  const sib = (d) => {
+    const same = UNITS.filter(x => x.key === u.key && (d > 0 ? x.floor > u.floor : x.floor < u.floor))
+                      .sort((a, b) => d > 0 ? a.floor - b.floor : b.floor - a.floor)[0];
+    if (same) return same;
+    // 15º ↔ 16º: a cobertura que fica sobre este final (e vice-versa), pela sobreposição nas fachadas
+    if (d > 0 && u.floor === 15) return BY_ID.get('16' + stackKey(u.key, false).slice(1));
+    if (d < 0 && u.floor === 16) return BY_ID.get('15' + stackKey(u.key, true));
+  };
   [['stUp', 1], ['stDown', -1]].forEach(([id, d]) => {
     const s = sib(d), el = $(id);
     el.hidden = !s;
-    if (s) $(id + 'Txt').textContent = ord(s.floor) + ' andar';
+    if (s) $(id + 'Txt').textContent = ord(s.floor) + ' andar' + (s.floor === 16 && u.floor !== 16 ? ' · cobertura ' + s.id : '');
     el.onclick = () => { if (s) location.hash = '#u/' + s.id; };
   });
+}
+/* final do 15º que mais se sobrepõe à cobertura (ou o contrário), medido nas três fachadas */
+function stackKey(key, fromCob){
+  const score = {};
+  C.views.forEach(v => {
+    const A = (fromCob ? v.cob : v.cols).filter(c => c[3] === key), B = fromCob ? v.cols : v.cob;
+    A.forEach(a => B.forEach(b => {
+      if (a[0] !== b[0]) return;
+      const o = Math.min(Math.max(a[1], a[2]), Math.max(b[1], b[2])) - Math.max(Math.min(a[1], a[2]), Math.min(b[1], b[2]));
+      if (o > 0) score[b[3]] = (score[b[3]] || 0) + o;
+    }));
+  });
+  return Object.keys(score).sort((x, y) => score[y] - score[x])[0] || (fromCob ? '02' : 'C02');
 }
 function waLink(msg){ return 'https://wa.me/' + C.whatsapp + '?text=' + encodeURIComponent(msg); }
 
@@ -726,6 +745,7 @@ function planBox(open){
   else { box.classList.remove('on'); setTimeout(() => { box.hidden = true; }, 250); }
 }
 $('pPlanBtn').addEventListener('click', () => planBox(true));
+$('stRoofDown').addEventListener('click', () => openUnit('1602'));
 $('rMainBtn').addEventListener('click', () => { $('planBoxImg').src = $('rMain').src; $('planBox').hidden = false; requestAnimationFrame(() => $('planBox').classList.add('on')); });
 $('planBox').addEventListener('click', () => planBox(false));
 
@@ -754,8 +774,8 @@ $('btnFs').addEventListener('click', () => { document.fullscreenElement ? docume
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape'){ if (!$('planBox').hidden) planBox(false); else if (drawerOpen) closeDrawer(); else if (current) location.hash = '#/'; }
   if (!current) return;
-  if (e.key === 'ArrowUp'){ (!$('stRoof').hidden ? $('stRoof') : $('stUp')).click(); e.preventDefault(); }
-  else if (e.key === 'ArrowDown'){ $('stDown').click(); e.preventDefault(); }
+  if (e.key === 'ArrowUp'){ if (!current.roof) (!$('stRoof').hidden ? $('stRoof') : $('stUp')).click(); e.preventDefault(); }
+  else if (e.key === 'ArrowDown'){ (current.roof ? $('stRoofDown') : $('stDown')).click(); e.preventDefault(); }
   else if (e.key === 'ArrowLeft'){ yawTarget = null; yaw += 0.09; }
   else if (e.key === 'ArrowRight'){ yawTarget = null; yaw -= 0.09; }
 });

@@ -411,3 +411,4 @@ body{font-weight:300}
   .roof-main img{height:max(100px,calc(100vh - 610px))}
 }
 @media (max-width:820px){ .panel-actions{position:static;box-shadow:none;margin-top:0} }
+.floor-step.roof-down{width:auto;margin:0 0 10px}
